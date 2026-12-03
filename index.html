@@ -156,7 +156,7 @@ function shown(k){let v=null;try{v=localStorage.getItem(SHOWK[k])}catch(e){}retu
 function togM(k){try{localStorage.setItem(SHOWK[k],shown(k)?'0':'1')}catch(e){}render()}
 function mcard(k,l,v,st){const s=shown(k);return `<div class='card'><div class='k'>${l} <button class='s' onclick='togM("${k}")' style='float:right;padding:1px 8px'>${s?'\ud83d\ude48 Hide':'\ud83d\udc41\ufe0f Show'}</button></div><div class='v' ${st||''}>${s?fmt(v):'\u20b9 \u2022\u2022\u2022\u2022\u2022'}</div></div>`}
 function mlabel(i){return i.method==='mixed'?'UPI '+fmt(i.upi||0)+' + Cash '+fmt(i.cash||0):({cash:'Cash',upi:'UPI',card:'Card',bank:'Bank Transfer'}[i.method]||'')}
-function viewSum(i){const c=ci(i),b=bal(i);return `<p class="r">Subtotal ${fmt(c.sub)}${c.disc?`<br>Discount \u2212${fmt(c.disc)}`:''}<br>CGST ${fmt(c.cg)}<br>SGST ${fmt(c.sg)}${Math.abs(c.ro)>.004?`<br>Round off ${fmt(c.ro)}`:''}<br><b style="font-size:18px">Total ${fmt(c.total)}</b><br>Received ${fmt(rec(i))}${i.method?' ('+mlabel(i)+')':''}<br>Balance due ${fmt(b)}</p><p class="mu">Status: ${stTxt(i).toUpperCase()}${i.upiRef?' \u00b7 Ref: '+esc(i.upiRef):''}<br>${esc(i.notes==null?'Thank you for shopping with OYRA':i.notes)}</p>`}
+function viewSum(i){const c=ci(i),b=bal(i);return `<p class="r">Subtotal ${fmt(c.sub)}${c.disc?`<br>Discount \u2212${fmt(c.disc)}`:''}${c.cg||c.sg?`<br>CGST ${fmt(c.cg)}<br>SGST ${fmt(c.sg)}`:''}${Math.abs(c.ro)>.004?`<br>Round off ${fmt(c.ro)}`:''}<br><b style="font-size:18px">Total ${fmt(c.total)}</b><br>Received ${fmt(rec(i))}${i.method?' ('+mlabel(i)+')':''}<br>Balance due ${fmt(b)}</p><p class="mu">Status: ${stTxt(i).toUpperCase()}${i.upiRef?' \u00b7 Ref: '+esc(i.upiRef):''}<br>${esc(i.notes==null?'Thank you for shopping with OYRA':i.notes)}</p>`}
 function editInv(id){const i=S.inv.find(x=>x.id===id);if(i)invModal(i)}
 function delInv(id){const i=S.inv.find(x=>x.id===id);if(!i)return;
  modal('Delete invoice',`<p style="font-size:15px">Delete <b>${esc(i.no)}</b>? This cannot be undone.</p>`,()=>{i.lines.forEach(l=>{const x=it$(l.id);if(x)x.stock+=l.qty});S.inv=S.inv.filter(x=>x.id!==id);save();render()},'Delete','Cancel');
@@ -166,7 +166,7 @@ function waSend(id){
  const c=S.cust.find(x=>x.id===i.cust)||{},d=(c.phone||'').replace(/\D/g,'');
  const num=d.length===10?'91'+d:d.length>=11?d.replace(/^0+/,''):'';
  const s=sub(i),T=tot(i);
- const tx='*OYRA*\nInvoice '+i.no+' \u00b7 '+i.date+'\nCustomer: '+(c.name||'')+'\n\n'+i.lines.map(l=>l.name+' x '+l.qty+' = '+fmt(l.qty*l.price*(1+l.gst/100))).join('\n')+'\n\nGST: '+fmt(T-s)+'\n*Total: '+fmt(T)+'*\nStatus: '+stTxt(i).toUpperCase()+'\n\nThank you for shopping with OYRA!';
+ const tx='*OYRA*\nInvoice '+i.no+' \u00b7 '+i.date+'\nCustomer: '+(c.name||'')+'\n\n'+i.lines.map(l=>l.name+' x '+l.qty+' = '+fmt(l.qty*l.price*(1+l.gst/100))).join('\n')+'\n\n*Total: '+fmt(T)+'*\nStatus: '+stTxt(i).toUpperCase()+'\n\nThank you for shopping with OYRA!';
  window.open('https://wa.me/'+num+'?text='+encodeURIComponent(tx),'_blank')
 }
 function backup(){const b=new Blob([JSON.stringify({app:'oyra-books',date:day(0),...S})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='oyra-backup-'+day(0)+'.json';a.click()}
@@ -245,11 +245,11 @@ function sales(){
 function pay(id){const i=S.inv.find(x=>x.id===id);i.paid=true;i.received=tot(i);save();render()}
 function view(id){
  const i=S.inv.find(x=>x.id===id),s=sub(i),g=tot(i)-s;
- modal('Invoice '+i.no,`<div class="inv"><h2>OYRA</h2><div class="mu">Perfumes · Accessories · Air Fresheners · Toys</div><hr style="border:0;border-top:1px solid var(--bd)"><div class="row" style="justify-content:space-between"><div><b>Bill to:</b><br>${cn(i.cust)}</div><div class="r">No: ${i.no}<br>Date: ${i.date}</div></div><div class="tw"><table style="margin-top:10px"><tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">GST</th><th class="r">Total</th></tr>${i.lines.map(l=>`<tr><td>${thumb(it$(l.id),28)} ${l.name}</td><td class="r">${l.qty}</td><td class="r">${fmt(l.price)}</td><td class="r">${l.gst}%</td><td class="r">${fmt(l.qty*l.price*(1+l.gst/100))}</td></tr>`).join('')}</table></div>${viewSum(i)}<button class="p" onclick="waSend('${i.id}')">Send on WhatsApp</button></div>`,()=>{window.print();return false},'Print / PDF');
+ modal('Invoice '+i.no,`<div class="inv"><h2>OYRA</h2><div class="mu">Perfumes · Accessories · Air Fresheners · Toys</div><hr style="border:0;border-top:1px solid var(--bd)"><div class="row" style="justify-content:space-between"><div><b>Bill to:</b><br>${cn(i.cust)}</div><div class="r">No: ${i.no}<br>Date: ${i.date}</div></div><div class="tw"><table style="margin-top:10px"><tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Total</th></tr>${i.lines.map(l=>`<tr><td>${thumb(it$(l.id),28)} ${l.name}</td><td class="r">${l.qty}</td><td class="r">${fmt(l.price)}</td><td class="r">${fmt(l.qty*l.price)}</td></tr>`).join('')}</table></div>${viewSum(i)}<button class="p" onclick="waSend('${i.id}')">Send on WhatsApp</button></div>`,()=>{window.print();return false},'Print / PDF');
 }
 function items(){
  const l=S.items.filter(x=>cat==='All'||x.cat===cat);
- return head('Items & Stock',O()?`<button onclick="openCats()">Manage categories</button> <button class="p" onclick="addItem()">+ Add Item</button>`:'')+`<div class="chips">${['All',...cats()].map(c=>`<button class="${c===cat?'on':''}" onclick="cat='${c}';render()">${c}</button>`).join('')}</div><div class="card tw"><table><tr><th>Photo</th><th>Item</th><th>Category</th>${O()?'<th class="r">Cost</th>':''}<th class="r">Price</th><th class="r">GST</th><th class="r">Stock</th><th></th></tr>${l.map(x=>`<tr><td onclick="zoom('${x.id}')" style="cursor:pointer">${thumb(x,40)}</td><td>${x.name}</td><td>${x.cat}</td>${O()?`<td class="r">${fmt(x.cost)}</td>`:''}<td class="r">${fmt(x.price)}</td><td class="r">${x.gst}%</td><td class="r"><span class="b ${x.stock>5?'in':x.stock?'low':'out'}">${x.stock}</span></td><td class="r">${O()?`<button class="s" onclick="editItem('${x.id}')">Edit</button> <button class="s" onclick="delItem('${x.id}')">Delete</button>`:''}</td></tr>`).join('')}</table></div>`;
+ return head('Items & Stock',O()?`<button onclick="openCats()">Manage categories</button> <button class="p" onclick="addItem()">+ Add Item</button>`:'')+`<div class="chips">${['All',...cats()].map(c=>`<button class="${c===cat?'on':''}" onclick="cat='${c}';render()">${c}</button>`).join('')}</div><div class="card tw"><table><tr><th>Photo</th><th>Item</th><th>Category</th>${O()?'<th class="r">Cost</th>':''}<th class="r">Price</th><th class="r">Stock</th><th></th></tr>${l.map(x=>`<tr><td onclick="zoom('${x.id}')" style="cursor:pointer">${thumb(x,40)}</td><td>${x.name}</td><td>${x.cat}</td>${O()?`<td class="r">${fmt(x.cost)}</td>`:''}<td class="r">${fmt(x.price)}</td><td class="r"><span class="b ${x.stock>5?'in':x.stock?'low':'out'}">${x.stock}</span></td><td class="r">${O()?`<button class="s" onclick="editItem('${x.id}')">Edit</button> <button class="s" onclick="delItem('${x.id}')">Delete</button>`:''}</td></tr>`).join('')}</table></div>`;
 }
 function delItem(id){if(confirm('Delete this item?')){S.items=S.items.filter(x=>x.id!==id);save();render()}}
 const GSTS=[0,3,5,12,18];
@@ -275,11 +275,11 @@ function phLoad(f){
    PH=d;phDraw('Photo ready ✓ ('+Math.round(d.length*.75/1024)+' KB)')};
   im.src=r.result};
  pgMsg('Uploading 0%');r.readAsDataURL(f)}
-function itemForm(x){x=x||{};PH=x.photo||'';const c=x.cat||cats()[0]||'';return `<label>Product Photo (optional)</label><div id="pbox" class="pb"></div><label>Name</label><input id="n" value="${(x.name||'').replace(/"/g,'&quot;')}"><label>Category</label><select id="c" data-prev="${c}" onchange="catSel(this)">${catOpts(c)}</select><div class="row"><div><label>Cost ₹</label><input id="co" type="number" min="0" step="any" value="${x.cost??''}"></div><div><label>Selling price ₹</label><input id="pr" type="number" min="0" step="any" value="${x.price??''}"></div></div><div class="row"><div><label>${x.id?'Stock':'Opening stock'}</label><input id="st" type="number" min="0" value="${x.stock??0}"></div><div><label>GST %</label><select id="g">${GSTS.map(g=>`<option${g===(x.gst??18)?' selected':''}>${g}</option>`).join('')}</select></div></div><div id="ie" style="color:var(--er);margin-top:10px"></div>`}
+function itemForm(x){x=x||{};PH=x.photo||'';const c=x.cat||cats()[0]||'';return `<label>Product Photo (optional)</label><div id="pbox" class="pb"></div><label>Name</label><input id="n" value="${(x.name||'').replace(/"/g,'&quot;')}"><label>Category</label><select id="c" data-prev="${c}" onchange="catSel(this)">${catOpts(c)}</select><div class="row"><div><label>Cost ₹</label><input id="co" type="number" min="0" step="any" value="${x.cost??''}"></div><div><label>Selling price ₹</label><input id="pr" type="number" min="0" step="any" value="${x.price??''}"></div></div><div class="row"><div><label>${x.id?'Stock':'Opening stock'}</label><input id="st" type="number" min="0" value="${x.stock??0}"></div></div><div id="ie" style="color:var(--er);margin-top:10px"></div>`}
 function itemRead(){const n=$('n').value.trim(),c=$('c').value,co=$('co').value,pr=$('pr').value;
  const m=!n?'Please enter the item name.':(!c||c==='__new')?'Please choose a category.':co===''?'Please enter the cost price.':!(+pr>0)?'Please enter the selling price.':'';
  if(m){$('ie').textContent=m;return null}
- return{name:n,cat:c,cost:+co,price:+pr,stock:+$('st').value||0,gst:+$('g').value,photo:PH}}
+ return{name:n,cat:c,cost:+co,price:+pr,stock:+$('st').value||0,gst:0,photo:PH}}
 function addItem(){modal('Add item',itemForm(),()=>{const v=itemRead();if(!v)return false;S.items.push({id:uid(),...v});cat='All';save();render()});phDraw()}
 function editItem(id){const x=it$(id);if(!x)return;modal('Edit item',itemForm(x),()=>{const v=itemRead();if(!v)return false;Object.assign(x,v);save();render()});phDraw()}
 function pkLine(x,m){return thumb(x,30)+' <span>'+x.name+(m==='sale'?' - '+fmt(x.price)+' · Stock '+x.stock:' - Stock '+x.stock)+'</span>'}
@@ -321,15 +321,18 @@ function rep(){
 let ML=[],EID=null;
 const nextNo=()=>'OY-'+(1+Math.max(1000,...S.inv.map(x=>+String(x.no).replace(/\D/g,'')||0)));
 const lineOf=(x,q)=>({id:x.id,name:x.name,cat:x.cat,qty:q||1,price:x.price,cost:x.cost,gst:x.gst});
-function calc(L,disc,ro){const g=L.reduce((a,l)=>a+l.qty*l.price,0),d=Math.min(Math.max(disc||0,0),g),f=g?(g-d)/g:0,tax=L.reduce((a,l)=>a+l.qty*l.price*l.gst/100*f,0),cg=Math.round(tax*50)/100,sg=Math.round(tax*100)/100-cg,raw=g-d+cg+sg,total=ro?Math.round(raw):Math.round(raw*100)/100;return{sub:g,disc:d,cg,sg,ro:total-raw,total}}
+function calc(L,disc,ro){const g=L.reduce((a,l)=>a+l.qty*l.price,0),d=Math.min(Math.max(disc||0,0),g),raw=g-d,total=ro?Math.round(raw):Math.round(raw*100)/100;return{sub:g,disc:d,cg:0,sg:0,ro:total-raw,total}}
 function newInv(){invModal()}
 function drawRows(){
- const opt=l=>S.items.map(x=>`<option value="${x.id}"${x.id===l.id?' selected':''}>${esc(x.name)} - ${fmt(x.price)} - Stock ${x.stock}</option>`).join('')+(it$(l.id)?'':`<option value="${l.id}" selected>${esc(l.name)} - ${fmt(l.price)} (item removed)</option>`);
- $('rows').innerHTML=ML.length?ML.map((l,k)=>`<div class="ir">${thumb(it$(l.id),32)}<select onchange="mlSel(${k},this.value)">${opt(l)}</select><input type="number" min="1" value="${l.qty}" oninput="mlQ(${k},this.value)" style="width:70px"><b class="am" id="am${k}">${fmt(l.qty*l.price)}</b><button class="s ic" title="Delete item" onclick="delRow(${k})">${TRASH}</button></div>`).join(''):`<p class="mu">${S.items.length?'No items yet. Tap + Add another item.':'No items found - Add item first in Items &amp; Stock'}</p>`}
-function mlSel(k,v){const x=it$(v);if(!x)return;ML[k]=lineOf(x,ML[k].qty);drawRows();recalc()}
+ $('rows').innerHTML=ML.length?ML.map((l,k)=>{const x=it$(l.id);return `<div class="ir">${thumb(x,32)}<div style="flex:1;min-width:0"><b>${esc(l.name)}</b><div class="mu" style="font-size:12px">${fmt(l.price)} each${x?' \u00b7 Stock '+x.stock:' \u00b7 item removed'}</div></div><input type="number" min="1" value="${l.qty}" oninput="mlQ(${k},this.value)" style="width:70px"><b class="am" id="am${k}">${fmt(l.qty*l.price)}</b><button class="s ic" title="Remove item" onclick="delRow(${k})">${TRASH}</button></div>`}).join(''):'<p class="mu">No items added yet</p>'}
 function mlQ(k,v){ML[k].qty=Math.max(1,+v||1);$('am'+k).textContent=fmt(ML[k].qty*ML[k].price);recalc()}
-function addRow(){if(!S.items.length)return;ML.push(lineOf(S.items[0]));drawRows();recalc()}
 function delRow(k){ML.splice(k,1);drawRows();recalc()}
+function isr(){const q=$('isr').value.trim().toLowerCase(),l=$('isl');
+ const r=S.items.filter(x=>!q||(x.name+' '+x.cat).toLowerCase().includes(q)).slice(0,30);
+ l.style.display='block';
+ l.innerHTML=r.length?r.map(x=>`<div class="po" onclick="pickIt('${x.id}')">${thumb(x,30)} <span>${esc(x.name)} - ${fmt(x.price)} - Stock ${x.stock}</span></div>`).join(''):`<div class="po mu">${S.items.length?'No matching item':'No items found - Add item first in Items &amp; Stock'}</div>`}
+function pickIt(id){const x=it$(id);if(!x)return;const e=ML.find(l=>l.id===id);if(e)e.qty+=1;else ML.push(lineOf(x));$('isr').value='';$('isl').style.display='none';drawRows();recalc()}
+function addMore(){$('isr').value='';isr();$('isr').focus()}
 function getRec(){return $('ipm').value==='mixed'?(+$('iup').value||0)+(+$('ics').value||0):(+$('irc').value||0)}
 function fillRec(t){t=Math.round(t*100)/100;if($('ipm').value==='mixed'){const u=Math.min(+$('iup').value||0,t);$('iup').value=u||'';$('ics').value=Math.round((t-u)*100)/100||''}else $('irc').value=t||''}
 function clearRec(){$('irc').value='';$('iup').value='';$('ics').value=''}
@@ -345,37 +348,33 @@ function recalc(src){
  if(src!=='pay'&&$('ipf').checked)fillRec(c.total);
  const rc=getRec(),b=Math.round((c.total-rc)*100)/100;
  if(src==='pay'){const f=c.total>0&&b<=0;$('ipf').checked=f;$('ips').value=f?'paid':'pending'}
- const rs=[...new Set(ML.map(l=>l.gst))],h=rs.length===1?' '+(rs[0]/2)+'%':'';
- $('lcg').textContent='CGST'+h;$('lsg').textContent='SGST'+h;
- $('tsub').textContent=fmt(c.sub);$('tcg').textContent=fmt(c.cg);$('tsg').textContent=fmt(c.sg);
+ $('tsub').textContent=fmt(c.sub);
  $('tro').textContent=(c.ro>=0?'+':'\u2212')+fmt(Math.abs(c.ro));
  $('ttot').textContent=fmt(c.total);$('tbal').textContent=fmt(Math.max(b,0));
  $('tpf').style.display=c.total>0&&b<=0?'block':'none';
- if($('ipm').value==='mixed')$('irs').textContent='Payment received: '+fmt(rc);
+ if($('ipm').value==='mixed')$('irs').textContent='Total Paid = Cash + UPI = '+fmt(rc);
 }
 function invModal(i){
  EID=i?i.id:null;
- ML=i?i.lines.map(l=>({...l})):(S.items[0]?[lineOf(S.items[0])]:[]);
+ ML=i?i.lines.map(l=>({...l})):[];
  const walk=S.cust.find(c=>/walk/i.test(c.name))||S.cust[0]||{},cu=i?i.cust:walk.id,t=day(0);
- const m=i?(i.method||'cash'):'cash',r0=i?rec(i):0,mx=m==='mixed';
+ const m0=i?(i.method||'cash'):'cash',m=['cash','upi','mixed','card'].includes(m0)?m0:'cash',r0=i?rec(i):0,mx=m==='mixed';
  const up=mx?(i.upi||''):'',cs=mx?(i.cash||''):'',rc=mx?'':(r0||'');
- const full=i?(bal(i)<=0.005&&tot(i)>0):true,ro=i?!!i.round:true;
- const MS=[['cash','Cash'],['upi','UPI'],['card','Card'],['bank','Bank Transfer'],['mixed','Mixed (UPI + Cash)']];
+ const full=i?(bal(i)<=0.005&&tot(i)>0):false,ro=i?!!i.round:true;
+ const MS=[['cash','Cash'],['upi','UPI'],['mixed','Mixed (Cash+UPI)'],['card','Card']];
  modal(i?'Edit Sales Invoice '+i.no:'New Sales Invoice',`<div class="row"><div><label>Invoice Date</label><input id="idt" type="date" value="${i?i.date:t}"></div><div><label>Due Date</label><input id="idd" type="date" value="${i?(i.due||i.date):t}"></div></div>
 <div class="row"><div><label>Customer</label><select id="icu">${S.cust.map(c=>`<option value="${c.id}"${c.id===cu?' selected':''}>${esc(c.name)}</option>`).join('')}</select></div><div><label>Payment Status</label><select id="ips" onchange="onStatus()"><option value="paid"${full?' selected':''}>Paid</option><option value="pending"${full?'':' selected'}>Pending</option></select></div></div>
-<label>Items</label><div id="rows"></div><button class="s" onclick="addRow()" style="margin-top:2px">+ Add another item</button>
+<label>Items</label><div id="rows"></div><div style="position:relative"><input id="isr" placeholder="Search item by name or code..." autocomplete="off" oninput="isr()" onfocus="isr()" onblur="setTimeout(function(){var l=$('isl');if(l)l.style.display='none'},200)"><div id="isl" class="pl" style="display:none;position:absolute;left:0;right:0;z-index:5"></div></div><button class="s" onclick="addMore()" style="margin-top:6px">+ Add another item</button>
 <div class="iv2"><div>
 <label>Notes</label><textarea id="inn" rows="2">${esc(i?(i.notes==null?'':i.notes):'Thank you for your business.')}</textarea>
 <label>Payment method</label><select id="ipm" data-p="${m}" onchange="onMethod()">${MS.map(x=>`<option value="${x[0]}"${x[0]===m?' selected':''}>${x[1]}</option>`).join('')}</select>
 <div id="pS"><label>Payment received (₹)</label><input id="irc" type="number" min="0" step="any" value="${rc}" oninput="recalc('pay')"></div>
-<div id="pM" style="display:none"><div class="row"><div><label>UPI Amount ₹</label><input id="iup" type="number" min="0" step="any" value="${up}" oninput="recalc('pay')"></div><div><label>Cash Amount ₹</label><input id="ics" type="number" min="0" step="any" value="${cs}" oninput="recalc('pay')"></div></div><div class="mu" style="font-size:12px;margin-top:4px">Ex: 450 UPI + 50 Cash = 500</div><div id="irs" class="mu" style="margin-top:2px"></div></div>
+<div id="pM" style="display:none"><div class="row"><div><label>Cash Amount ₹</label><input id="ics" type="number" min="0" step="any" placeholder="ex 200" value="${cs}" oninput="recalc('pay')"></div><div><label>UPI Amount ₹</label><input id="iup" type="number" min="0" step="any" placeholder="ex 50" value="${up}" oninput="recalc('pay')"></div></div><div id="irs" class="mu" style="margin-top:6px">Total Paid = Cash + UPI = ₹0</div></div>
 <div id="pU"><label>UPI Transaction ID / Reference (optional)</label><input id="iur" value="${esc(i&&i.upiRef||'')}"></div>
 <label style="display:flex;gap:8px;align-items:center;color:var(--tx);margin-top:14px"><input type="checkbox" id="ipf" style="width:auto;accent-color:#facc15"${full?' checked':''} onchange="onFull()"> Mark as fully paid</label>
 </div><div class="card" style="padding:14px;align-self:start">
 <div class="trw"><span>Subtotal</span><b id="tsub"></b></div>
 <div class="trw"><span>Discount (₹)</span><input id="idc" type="number" min="0" step="any" value="${i&&i.disc||0}" oninput="recalc()" style="width:110px;text-align:right"></div>
-<div class="trw"><span id="lcg">CGST</span><b id="tcg"></b></div>
-<div class="trw"><span id="lsg">SGST</span><b id="tsg"></b></div>
 <div class="trw"><label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--tx)"><input type="checkbox" id="iro" style="width:auto;accent-color:#facc15"${ro?' checked':''} onchange="recalc()"> Round off</label><b id="tro"></b></div>
 <div class="trw" style="border-top:1px solid var(--bd);padding-top:10px"><span style="font-size:16px">Total</span><b id="ttot" style="font-size:26px;color:#facc15"></b></div>
 <div class="trw"><span>Balance due</span><b id="tbal"></b></div>
