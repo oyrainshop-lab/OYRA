@@ -92,6 +92,7 @@ input,select{width:100%;font:inherit;padding:8px 10px;border-radius:8px;border:1
 .iv2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:14px}.trw{display:flex;justify-content:space-between;align-items:center;margin:9px 0}
 textarea{width:100%;font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);resize:vertical}
 @media(max-width:760px){.iv2{grid-template-columns:1fr}.ir{flex-wrap:wrap}.ir select{flex-basis:calc(100% - 44px)}}
+#sb:empty{display:none}#sb{padding:10px 14px;border-radius:10px;margin-bottom:12px;font-size:13px}#sb.err{background:rgba(230,90,74,.15);color:var(--er);border:1px solid var(--er)}#sb.off{background:rgba(232,169,58,.15);color:var(--wa);border:1px solid var(--wa)}@media print{#sb{display:none!important}}
 .pb{border:2px dashed var(--bd);border-radius:12px;padding:8px;text-align:center}.pb:hover{border-color:var(--pr)}.pdz{padding:22px 10px;cursor:pointer;color:var(--mu);border-radius:8px}.pdz:hover{color:var(--pr2);background:rgba(168,70,127,.08)}
 .pk{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);cursor:pointer;min-height:42px}.pl{max-height:220px;overflow:auto;border:1px solid var(--bd);border-radius:8px;margin-top:4px;background:var(--card)}.po{display:flex;gap:8px;align-items:center;padding:6px 10px;cursor:pointer}.po:hover{background:var(--bd)}
 #L{position:fixed;inset:0;z-index:20;background:linear-gradient(135deg,#000,#1a1406);display:flex;align-items:center;justify-content:center;color:#f5efe0;padding:16px;text-align:center}.lb .logo,.lb .tag{color:#e8c55a}.lb{background:rgba(232,197,90,.06);border:1px solid rgba(232,197,90,.35);border-radius:16px;padding:32px 28px;max-width:360px}.lb .logo{font-size:34px}.lb p{color:#cdbf94;margin:14px 0}.lb button.p{background:linear-gradient(135deg,#b8901f,#e8c55a);color:#111}.lb button{width:100%;margin-top:8px}
@@ -100,8 +101,8 @@ textarea{width:100%;font:inherit;padding:8px 10px;border-radius:8px;border:1px s
 <body>
 <div id="L"><div class="lb"><div class="logo">OYRA</div><div class="tag">BOOKS · BILLING</div><p id="lm">Loading…</p><button class="p" id="lg" onclick="window.FB&&FB.login()" style="display:none">Continue with Google</button><button id="lo" onclick="FB.logout()" style="display:none">Use a different account</button></div></div>
 <div id="app">
-<aside><div class="logo">OYRA</div><div class="tag">BOOKS · BILLING</div><div id="nav"></div><div style="flex:1"></div><div id="sv" class="tag" style="padding:0 12px"></div><button id="tg" class="s" onclick="toggleTheme()" style="margin:10px;background:transparent;color:inherit;border-color:rgba(255,255,255,.3)">🎨 <span>Theme</span></button><button class="s" onclick="FB.logout()" style="margin:0 10px 10px;background:transparent;color:inherit;border-color:rgba(255,255,255,.3)">⎋ <span>Sign out</span></button></aside>
-<main><div id="v"></div></main>
+<aside><div class="logo">OYRA</div><div class="tag">BOOKS · BILLING</div><div id="nav"></div><div style="flex:1"></div><div id="sv" class="tag" style="padding:0 12px"></div><button id="tg" class="s" onclick="toggleTheme()" style="margin:10px;background:transparent;color:inherit;border-color:rgba(255,255,255,.3)">🎨 <span>Theme</span></button><button class="s" onclick="syncCheck()" style="margin:0 10px 10px;background:transparent;color:inherit;border-color:rgba(255,255,255,.3)">🔄 <span>Sync check</span></button><button class="s" onclick="FB.logout()" style="margin:0 10px 10px;background:transparent;color:inherit;border-color:rgba(255,255,255,.3)">⎋ <span>Sign out</span></button></aside>
+<main><div id="sb"></div><div id="v"></div></main>
 </div>
 <div id="M"></div>
 <script>
@@ -112,6 +113,24 @@ const day=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toISOString()
 const uid=()=>Math.random().toString(36).slice(2,9);
 let S={items:[],cust:[],inv:[],exp:[],pur:[],cat:[]},ROLE=null,EMAIL='',SEEDED=false,SEEDC=false,STF=[],RAF=0;
 const O=()=>ROLE==='owner';
+let ERRT=0;
+function syncMsg(k,m){const b=$('sb');if(!b)return;
+ if(k==='err'){ERRT=Date.now();b.className='err';b.innerHTML='\u26a0 Changes are NOT saving to the cloud ('+esc(m||'error')+'). Other phones will not see them. Check the Firestore rules and that you are signed in with the right Google account. <button class="s" onclick="location.reload()">Reload</button>'}
+ else if(k==='pend'){b.className='off';b.textContent='Saving is taking long. Waiting for the internet or Firebase. Other phones will see your changes once it saves.'}
+ else if(k==='off'){b.className='off';b.textContent='You are offline. Changes will sync when the internet returns.'}
+ else{if(ERRT&&Date.now()-ERRT<120000)return;b.className='';b.textContent=''}}
+addEventListener('offline',()=>syncMsg('off'));addEventListener('online',()=>{if(!ERRT)syncMsg('ok')});
+async function syncCheck(){
+ modal('Sync check','<p class="mu">Checking…</p>',()=>{},'OK');
+ const o=await FB.check(),L={items:S.items.length,inv:S.inv.length,cust:S.cust.length,cat:S.cat.length,exp:S.exp.length,pur:S.pur.length};
+ const names={items:'Items',inv:'Invoices',cust:'Customers',cat:'Categories',exp:'Expenses',pur:'Purchases'};
+ const miss=Object.keys(L).some(c=>o.cloud[c]!==undefined&&L[c]>o.cloud[c]);
+ let v;
+ if(o.err)v=/permission/.test(o.err)?'Firebase is REFUSING to save. Publish the rules from firestore.rules in Firebase > Firestore Database > Rules.':/timeout|unavailable/.test(o.err)?'This phone cannot reach Firebase. Check the internet or try another network.':'Error: '+esc(o.err);
+ else if(o.pending)v='Some changes are still waiting to upload. They will appear on other phones when the upload finishes.';
+ else if(miss)v='This phone has data that is not in the cloud yet. Tap "Upload this phone\'s data again".';
+ else v='All good. This phone and the cloud match, so other phones will see the same data.';
+ $('M').querySelector('.mc').innerHTML=`<p><b>Signed in as:</b> ${esc(EMAIL)} (${ROLE})<br><b>Internet:</b> ${o.online?'online':'offline'}</p><div class="tw"><table><tr><th></th><th class="r">This phone</th><th class="r">Cloud</th></tr>${Object.keys(L).map(c=>`<tr><td>${names[c]}</td><td class="r">${L[c]}</td><td class="r">${o.cloud[c]===undefined?'?':o.cloud[c]}</td></tr>`).join('')}</table></div><p style="margin-top:12px"><b>${v}</b></p>${miss&&!o.err?`<button class="p" onclick="FB.resync(S);closeM()">Upload this phone's data again</button>`:''}`}
 function sv(t){const e=$('sv');if(e)e.textContent=t}
 function save(){if(window.FB&&ROLE)FB.sync(S)}
 const SORT={cat:(a,b)=>a.name.localeCompare(b.name),items:(a,b)=>a.cat.localeCompare(b.cat)||a.name.localeCompare(b.name),cust:(a,b)=>a.name.localeCompare(b.name),inv:(a,b)=>a.date<b.date?-1:a.date>b.date?1:a.no<b.no?-1:a.no>b.no?1:0,exp:(a,b)=>a.date<b.date?-1:1,pur:(a,b)=>a.date<b.date?-1:1};
@@ -411,19 +430,24 @@ applyTheme();render();
 </script><script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,deleteDoc,getDoc,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,deleteDoc,getDoc,onSnapshot,getDocsFromServer,waitForPendingWrites}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const C=window.FIREBASE_CONFIG||{},OWN=(window.OWNER_EMAIL||'').toLowerCase(),COL=['items','cust','inv','exp','pur','cat'];
 const sj=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
 if(!C.apiKey||C.apiKey.startsWith('PASTE')){authErr({message:'Firebase settings are not added yet. Open index.html and paste them at the top.'})}
 else{
-const app=initializeApp(C),auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
-let M={},R={},U=[];
+const app=initializeApp(C),auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()}),experimentalAutoDetectLongPolling:true});
+let M={},R={},U=[],PT=null;
 const reset=()=>{U.forEach(f=>f());U=[];COL.forEach(c=>{M[c]={};R[c]={}})};reset();
-const bad=e=>{console.error(e);sv('Not synced: '+(e.code||'error'))};
+const bad=e=>{console.error(e);sv('Not synced: '+(e.code||'error'));syncMsg('err',e.code||e.message)};
 window.FB={
  login(){const p=new GoogleAuthProvider();signInWithPopup(auth,p).catch(e=>{if(e.code==='auth/popup-blocked')signInWithRedirect(auth,p);else if(e.code!=='auth/popup-closed-by-user')authErr(e)})},
  logout(){signOut(auth)},
  sync(S){COL.forEach(c=>{const cur={};S[c].forEach(x=>{cur[x.id]=x});Object.keys(cur).forEach(id=>{const j=sj(cur[id]);if(R[c][id]!==j){R[c][id]=j;setDoc(doc(db,c,id),cur[id]).catch(bad)}});Object.keys(R[c]).forEach(id=>{if(!cur[id]){delete R[c][id];deleteDoc(doc(db,c,id)).catch(bad)}})})},
+ async check(){const o={online:navigator.onLine,pending:false,cloud:{},err:''},to=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
+  try{try{await to(waitForPendingWrites(db),6000)}catch(e){o.pending=true}
+   for(const c of COL){const s=await to(getDocsFromServer(collection(db,c)),12000);o.cloud[c]=s.size}}catch(e){o.err=e.code||e.message}
+  return o},
+ resync(S){COL.forEach(c=>{R[c]={}});FB.sync(S)},
  addStaff(e){setDoc(doc(db,'staff',e),{email:e}).catch(bad)},
  delStaff(e){deleteDoc(doc(db,'staff',e)).catch(bad)}
 };
@@ -434,7 +458,7 @@ onAuthStateChanged(auth,async u=>{
  if(e===OWN)role='owner';else{try{role=(await getDoc(doc(db,'staff',e))).exists()?'staff':null}catch(x){}}
  onAuth(role,e);
  if(!role)return;
- COL.forEach(c=>U.push(onSnapshot(collection(db,c),s=>{s.docChanges().forEach(ch=>{const id=ch.doc.id;if(ch.type==='removed'){delete M[c][id];delete R[c][id]}else{M[c][id]=ch.doc.data();R[c][id]=sj(M[c][id])}});onData(c,Object.values(M[c]),s.metadata.fromCache);if(!s.metadata.fromCache&&!s.metadata.hasPendingWrites)sv(EMAIL+' \u00b7 '+role+' \u00b7 synced')},bad)));
+ COL.forEach(c=>U.push(onSnapshot(collection(db,c),{includeMetadataChanges:true},s=>{s.docChanges().forEach(ch=>{const id=ch.doc.id;if(ch.type==='removed'){delete M[c][id];delete R[c][id]}else{M[c][id]=ch.doc.data();R[c][id]=sj(M[c][id])}});onData(c,Object.values(M[c]),s.metadata.fromCache);if(s.metadata.hasPendingWrites){if(!PT)PT=setTimeout(()=>syncMsg('pend'),10000)}else{clearTimeout(PT);PT=null}if(!s.metadata.fromCache&&!s.metadata.hasPendingWrites)syncMsg('ok'),sv(EMAIL+' \u00b7 '+role+' \u00b7 synced')},bad)));
  if(role==='owner')U.push(onSnapshot(collection(db,'staff'),s=>onStaff(s.docs.map(d=>d.id).sort()),bad));
 });
 }
