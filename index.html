@@ -182,6 +182,28 @@ function editInv(id){const i=S.inv.find(x=>x.id===id);if(i)invModal(i)}
 function delInv(id){const i=S.inv.find(x=>x.id===id);if(!i)return;
  modal('Delete invoice',`<p style="font-size:15px">Delete <b>${esc(i.no)}</b>? This cannot be undone.</p>`,()=>{i.lines.forEach(l=>{const x=it$(l.id);if(x)x.stock+=l.qty});S.inv=S.inv.filter(x=>x.id!==id);save();render()},'Delete','Cancel');
  $('ok').style.cssText='background:#ef4444;color:#fff'}
+let SP='all',SF='',ST='';
+function prange(p,f,to){const t=day(0);if(p==='today')return[t,t];if(p==='7')return[day(6),t];if(p==='30')return[day(29),t];if(p==='month')return[t.slice(0,7)+'-01',t];if(p==='year')return[t.slice(0,4)+'-01-01',t];if(p==='custom')return[f||day(29),to||t];return['0000-00-00','9999-99-99']}
+function setSP(p){SP=p;render()}
+function salesFlt(a,b,F){const tt=F.reduce((s,i)=>s+tot(i),0);
+ return `<div class='chips'>${PL.map(p=>`<button class='${p[0]===SP?'on':''}' data-p='${p[0]}' onclick='setSP(this.dataset.p)'>${p[1]}</button>`).join('')}</div>`+(SP==='custom'?`<div class='row' style='margin-bottom:12px;max-width:380px'><input type='date' value='${a}' onchange='SF=this.value;render()'><input type='date' value='${b}' onchange='ST=this.value;render()'></div>`:'')+`<div class='mu' style='margin:-4px 0 12px'>${SP==='all'?'All invoices':a===b?a:a+' to '+b} \u00b7 ${F.length} invoice${F.length===1?'':'s'} \u00b7 ${fmt(tt)}</div>`}
+function askDel(msg,fn){modal('Delete',`<p style="font-size:15px">${msg}</p>`,()=>{fn()},'Delete','Cancel');$('ok').style.cssText='background:#ef4444;color:#fff'}
+function editPur(id){const p=S.pur.find(x=>x.id===id);if(!p)return;
+ const c0=p.cat||(it$(p.item)||{}).cat||cats()[0]||'',a0=p.amt!==undefined?p.amt:(p.qty||0)*(p.cost||0);
+ modal('Edit purchase',`<label>Supplier</label><input id="su" value="${esc(p.sup==='\u2014'?'':p.sup)}"><label>Category</label><select id="pc" data-prev="${esc(c0)}" onchange="catSel(this)">${catOpts(c0)}</select><label>Amount ₹</label><input id="pa" type="number" min="0" step="any" value="${a0}"><label>Date</label><input id="pd2" type="date" value="${p.date}"><div id="pe" style="color:var(--er);margin-top:10px"></div>`,()=>{
+  const c=$('pc').value,a=+$('pa').value;
+  if(!c||c==='__new'){$('pe').textContent='Please choose a category.';return false}
+  if(!(a>0)){$('pe').textContent='Please enter the amount.';return false}
+  Object.assign(p,{sup:$('su').value.trim()||'\u2014',cat:c,amt:a,date:$('pd2').value||p.date});save();render()},'Update Purchase')}
+function delPur(id){const p=S.pur.find(x=>x.id===id);if(!p)return;askDel('Delete the purchase from <b>'+esc(p.sup)+'</b> ('+fmt(p.amt!==undefined?p.amt:p.qty*p.cost)+')? This cannot be undone.',()=>{S.pur=S.pur.filter(x=>x.id!==id);save();render()})}
+function editCust(id){const c=S.cust.find(x=>x.id===id);if(!c)return;
+ modal('Edit customer',`<label>Name</label><input id="n" value="${esc(c.name)}"><label>Phone (WhatsApp number)</label><input id="p" type="tel" value="${esc(c.phone==='\u2014'?'':c.phone)}">`,()=>{const n=$('n').value.trim();if(!n)return false;c.name=n;c.phone=$('p').value.trim()||'\u2014';save();render()},'Update Customer')}
+function delCust(id){const c=S.cust.find(x=>x.id===id);if(!c)return;const n=S.inv.filter(i=>i.cust===id).length;
+ if(n){alert('Cannot delete '+c.name+': it has '+n+' invoice'+(n===1?'':'s')+'. You can rename the customer instead.');return}
+ askDel('Delete customer <b>'+esc(c.name)+'</b>? This cannot be undone.',()=>{S.cust=S.cust.filter(x=>x.id!==id);save();render()})}
+function editExp(id){const e=S.exp.find(x=>x.id===id);if(!e)return;
+ modal('Edit expense',`<label>Details</label><input id="t" value="${esc(e.title)}"><label>Amount ₹</label><input id="a" type="number" min="0" step="any" value="${e.amt}"><label>Date</label><input id="d" type="date" value="${e.date}">`,()=>{if(!$('t').value.trim()||!(+$('a').value>0))return false;Object.assign(e,{title:$('t').value.trim(),amt:+$('a').value,date:$('d').value||e.date});save();render()},'Update Expense')}
+function delExp(id){const e=S.exp.find(x=>x.id===id);if(!e)return;askDel('Delete the expense <b>'+esc(e.title)+'</b> ('+fmt(e.amt)+')? This cannot be undone.',()=>{S.exp=S.exp.filter(x=>x.id!==id);save();render()})}
 function waSend(id){
  const i=S.inv.find(x=>x.id===id);if(!i)return;
  const c=S.cust.find(x=>x.id===i.cust)||{},d=(c.phone||'').replace(/\D/g,'');
@@ -264,7 +286,8 @@ function dashOld(){
  <div class="card" style="margin-top:12px"><div class="k">Stock alert – 1 piece or less left</div>${low.length?`<div class="tw"><table>${low.map(x=>`<tr><td>${x.name}</td><td>${x.cat}</td><td class="r"><span class="b ${x.stock?'low':'out'}">${x.stock?x.stock+' left':'Out of stock'}</span></td></tr>`).join('')}</table></div>`:'<p class="mu">All items well stocked.</p>'}</div>`;
 }
 function sales(){
- return head('Sales Invoices',`${O()?`<button onclick="openRep()">📄 Sales report</button>`:''} <button class="p" onclick="newInv()">+ New Invoice</button>`)+`<div class="card tw"><table><tr><th>No.</th><th>Date</th><th>Customer</th><th class="r">Amount</th><th>Status</th><th></th></tr>${[...S.inv].reverse().map(i=>`<tr><td>${i.no}</td><td>${i.date}</td><td>${cn(i.cust)}</td><td class="r">${fmt(tot(i))}</td><td><span class="b ${stTxt(i)==='Paid'?'paid':'due'}">${stTxt(i)}</span></td><td class="r"><button class="s" onclick="view('${i.id}')">View</button> <button class="s" onclick="waSend('${i.id}')">WhatsApp</button> ${i.paid?'':`<button class="s" onclick="pay('${i.id}')">Mark paid</button>`}${O()?` <button class="s ic" title="Edit" onclick="editInv('${i.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delInv('${i.id}')">${TRASH}</button>`:''}</td></tr>`).join('')}</table></div>`;
+ const[a,b]=prange(SP,SF,ST),F=S.inv.filter(i=>i.date>=a&&i.date<=b);
+ return head('Sales Invoices',`${O()?`<button onclick="openRep()">📄 Sales report</button>`:''} <button class="p" onclick="newInv()">+ New Invoice</button>`)+salesFlt(a,b,F)+`<div class="card tw"><table><tr><th>No.</th><th>Date</th><th>Customer</th><th class="r">Amount</th><th>Status</th><th></th></tr>${F.slice().reverse().map(i=>`<tr><td>${i.no}</td><td>${i.date}</td><td>${cn(i.cust)}</td><td class="r">${fmt(tot(i))}</td><td><span class="b ${stTxt(i)==='Paid'?'paid':'due'}">${stTxt(i)}</span></td><td class="r"><button class="s" onclick="view('${i.id}')">View</button> <button class="s" onclick="waSend('${i.id}')">WhatsApp</button> ${i.paid?'':`<button class="s" onclick="pay('${i.id}')">Mark paid</button>`}${O()?` <button class="s ic" title="Edit" onclick="editInv('${i.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delInv('${i.id}')">${TRASH}</button>`:''}</td></tr>`).join('')}</table></div>`;
 }
 function pay(id){const i=S.inv.find(x=>x.id===id);i.paid=true;i.received=tot(i);save();render()}
 function view(id){
@@ -315,7 +338,7 @@ function pkInit(id,m){$(id).dataset.m=m;pkDraw(id)}
 function pkTog(id){const l=$(id+'_l');if(S.items.length)l.style.display=l.style.display==='none'?'block':'none'}
 function pkSet(id,v){$(id).value=v;$(id+'_l').style.display='none';pkDraw(id)}
 function pur(){
- return head('Purchases',`<button class="p" onclick="addPur()">+ Add Purchase</button>`)+`<div class="card tw"><table><tr><th>Date</th><th>Supplier</th><th>Category</th><th class="r">Amount</th></tr>${[...S.pur].reverse().map(p=>`<tr><td>${p.date}</td><td>${esc(p.sup)}</td><td>${esc(p.cat||(it$(p.item)||{}).cat||'\u2014')}</td><td class="r">${fmt(p.amt!==undefined?p.amt:p.qty*p.cost)}</td></tr>`).join('')}</table></div>`;
+ return head('Purchases',`<button class="p" onclick="addPur()">+ Add Purchase</button>`)+`<div class="card tw"><table><tr><th>Date</th><th>Supplier</th><th>Category</th><th class="r">Amount</th><th></th></tr>${[...S.pur].reverse().map(p=>`<tr><td>${p.date}</td><td>${esc(p.sup)}</td><td>${esc(p.cat||(it$(p.item)||{}).cat||'\u2014')}</td><td class="r">${fmt(p.amt!==undefined?p.amt:p.qty*p.cost)}</td><td class="r"><button class="s ic" title="Edit" onclick="editPur('${p.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delPur('${p.id}')">${TRASH}</button></td></tr>`).join('')}</table></div>`;
 }
 function addPur(){
  modal('Add purchase',`<label>Supplier</label><input id="su" placeholder="Supplier name"><label>Category</label><select id="pc" data-prev="${cats()[0]||''}" onchange="catSel(this)">${catOpts(cats()[0])}</select><label>Amount ₹</label><input id="pa" type="number" min="0" step="any" placeholder="Total amount paid"><div id="pe" style="color:var(--er);margin-top:10px"></div>`,()=>{
@@ -325,13 +348,13 @@ function addPur(){
   S.pur.push({id:uid(),date:day(0),sup:$('su').value.trim()||'\u2014',cat:c,amt:a});save();render()});
 }
 function cust(){
- return head('Customers',`<button class="p" onclick="addCust()">+ Add Customer</button>`)+`<div class="card tw"><table><tr><th>Name</th><th>Phone</th><th class="r">Total billed</th><th class="r">Balance due</th></tr>${S.cust.map(c=>{const a=S.inv.filter(i=>i.cust===c.id);return `<tr><td>${c.name}</td><td>${c.phone}</td><td class="r">${fmt(a.reduce((s,i)=>s+tot(i),0))}</td><td class="r">${fmt(a.reduce((s,i)=>s+bal(i),0))}</td></tr>`}).join('')}</table></div>`;
+ return head('Customers',`<button class="p" onclick="addCust()">+ Add Customer</button>`)+`<div class="card tw"><table><tr><th>Name</th><th>Phone</th><th class="r">Total billed</th><th class="r">Balance due</th><th></th></tr>${S.cust.map(c=>{const a=S.inv.filter(i=>i.cust===c.id);return `<tr><td>${c.name}</td><td>${c.phone}</td><td class="r">${fmt(a.reduce((s,i)=>s+tot(i),0))}</td><td class="r">${fmt(a.reduce((s,i)=>s+bal(i),0))}</td><td class="r">${O()?`<button class="s ic" title="Edit" onclick="editCust('${c.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delCust('${c.id}')">${TRASH}</button>`:''}</td></tr>`}).join('')}</table></div>`;
 }
 function addCust(){
  modal('Add customer',`<label>Name</label><input id="n"><label>Phone (WhatsApp number)</label><input id="p" type="tel" placeholder="98470 11122">`,()=>{if(!$('n').value.trim())return false;S.cust.push({id:uid(),name:$('n').value.trim(),phone:$('p').value||'—'});save();render()});
 }
 function exp(){
- return head('Expenses',`<button class="p" onclick="addExp()">+ Add Expense</button>`)+`<div class="card tw"><table><tr><th>Date</th><th>Details</th><th class="r">Amount</th></tr>${[...S.exp].reverse().map(e=>`<tr><td>${e.date}</td><td>${e.title}</td><td class="r">${fmt(e.amt)}</td></tr>`).join('')}</table></div>`;
+ return head('Expenses',`<button class="p" onclick="addExp()">+ Add Expense</button>`)+`<div class="card tw"><table><tr><th>Date</th><th>Details</th><th class="r">Amount</th><th></th></tr>${[...S.exp].reverse().map(e=>`<tr><td>${e.date}</td><td>${esc(e.title)}</td><td class="r">${fmt(e.amt)}</td><td class="r"><button class="s ic" title="Edit" onclick="editExp('${e.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delExp('${e.id}')">${TRASH}</button></td></tr>`).join('')}</table></div>`;
 }
 function addExp(){
  modal('Add expense',`<label>Details</label><input id="t" placeholder="Rent, salary, packaging…"><label>Amount ₹</label><input id="a" type="number">`,()=>{if(!$('t').value||!+$('a').value)return false;S.exp.push({id:uid(),date:day(0),title:$('t').value,amt:+$('a').value});save();render()});
