@@ -7,6 +7,7 @@ window.FIREBASE_CONFIG={apiKey:'AIzaSyD0CFuVw_aNfA4fMkgsGsmibpqLjCQvO74',authDom
 /* The owner's Gmail (full access). */
 window.OWNER_EMAIL='oyra.inshop@gmail.com';
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#050505"><link rel="icon" href="icon.svg">
 <title>OYRA Books – Accounting &amp; Billing</title>
 <style>
@@ -93,6 +94,7 @@ input,select{width:100%;font:inherit;padding:8px 10px;border-radius:8px;border:1
 textarea{width:100%;font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);resize:vertical}
 @media(max-width:760px){.iv2{grid-template-columns:1fr}.ir{flex-wrap:wrap}.ir select{flex-basis:calc(100% - 44px)}}
 #sb:empty{display:none}#sb{padding:10px 14px;border-radius:10px;margin-bottom:12px;font-size:13px}#sb.err{background:rgba(230,90,74,.15);color:var(--er);border:1px solid var(--er)}#sb.off{background:rgba(232,169,58,.15);color:var(--wa);border:1px solid var(--wa)}@media print{#sb{display:none!important}}
+#PP{position:fixed;inset:0;z-index:25;background:var(--bg);overflow:auto;display:none;padding-top:env(safe-area-inset-top,0px)}.pp{max-width:460px;margin:0 auto;padding:20px 18px 40px;text-align:center}.qrb{background:#fff;padding:14px;border-radius:14px;display:inline-block;line-height:0}@media print{#PP{display:none!important}}
 .pb{border:2px dashed var(--bd);border-radius:12px;padding:8px;text-align:center}.pb:hover{border-color:var(--pr)}.pdz{padding:22px 10px;cursor:pointer;color:var(--mu);border-radius:8px}.pdz:hover{color:var(--pr2);background:rgba(168,70,127,.08)}
 .pk{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);cursor:pointer;min-height:42px}.pl{max-height:220px;overflow:auto;border:1px solid var(--bd);border-radius:8px;margin-top:4px;background:var(--card)}.po{display:flex;gap:8px;align-items:center;padding:6px 10px;cursor:pointer}.po:hover{background:var(--bd)}
 #L{position:fixed;inset:0;z-index:20;background:linear-gradient(135deg,#000,#1a1406);display:flex;align-items:center;justify-content:center;color:#f5efe0;padding:16px;text-align:center}.lb .logo,.lb .tag{color:#e8c55a}.lb{background:rgba(232,197,90,.06);border:1px solid rgba(232,197,90,.35);border-radius:16px;padding:32px 28px;max-width:360px}.lb .logo{font-size:34px}.lb p{color:#cdbf94;margin:14px 0}.lb button.p{background:linear-gradient(135deg,#b8901f,#e8c55a);color:#111}.lb button{width:100%;margin-top:8px}
@@ -105,13 +107,14 @@ textarea{width:100%;font:inherit;padding:8px 10px;border-radius:8px;border:1px s
 <main><div id="sb"></div><div id="v"></div></main>
 </div>
 <div id="M"></div>
+<div id="PP"></div>
 <script>
 const K='oyra-books-v1';
 const $=id=>document.getElementById(id);
 const fmt=n=>'₹'+(+n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
 const day=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)};
 const uid=()=>Math.random().toString(36).slice(2,9);
-let S={items:[],cust:[],inv:[],exp:[],pur:[],cat:[]},ROLE=null,EMAIL='',SEEDED=false,SEEDC=false,STF=[],RAF=0;
+let S={items:[],cust:[],inv:[],exp:[],pur:[],cat:[],cfg:[]},ROLE=null,EMAIL='',SEEDED=false,SEEDC=false,STF=[],RAF=0;
 const O=()=>ROLE==='owner';
 let ERRT=0;
 function syncMsg(k,m){const b=$('sb');if(!b)return;
@@ -133,13 +136,13 @@ async function syncCheck(){
  $('M').querySelector('.mc').innerHTML=`<p><b>Signed in as:</b> ${esc(EMAIL)} (${ROLE})<br><b>Internet:</b> ${o.online?'online':'offline'}</p><div class="tw"><table><tr><th></th><th class="r">This phone</th><th class="r">Cloud</th></tr>${Object.keys(L).map(c=>`<tr><td>${names[c]}</td><td class="r">${L[c]}</td><td class="r">${o.cloud[c]===undefined?'?':o.cloud[c]}</td></tr>`).join('')}</table></div><p style="margin-top:12px"><b>${v}</b></p>${miss&&!o.err?`<button class="p" onclick="FB.resync(S);closeM()">Upload this phone's data again</button>`:''}`}
 function sv(t){const e=$('sv');if(e)e.textContent=t}
 function save(){if(window.FB&&ROLE)FB.sync(S)}
-const SORT={cat:(a,b)=>a.name.localeCompare(b.name),items:(a,b)=>a.cat.localeCompare(b.cat)||a.name.localeCompare(b.name),cust:(a,b)=>a.name.localeCompare(b.name),inv:(a,b)=>a.date<b.date?-1:a.date>b.date?1:a.no<b.no?-1:a.no>b.no?1:0,exp:(a,b)=>a.date<b.date?-1:1,pur:(a,b)=>a.date<b.date?-1:1};
+const SORT={cfg:(a,b)=>a.id<b.id?-1:1,cat:(a,b)=>a.name.localeCompare(b.name),items:(a,b)=>a.cat.localeCompare(b.cat)||a.name.localeCompare(b.name),cust:(a,b)=>a.name.localeCompare(b.name),inv:(a,b)=>a.date<b.date?-1:a.date>b.date?1:a.no<b.no?-1:a.no>b.no?1:0,exp:(a,b)=>a.date<b.date?-1:1,pur:(a,b)=>a.date<b.date?-1:1};
 const LOADED={};
 function onData(c,arr,fc){S[c]=arr.sort(SORT[c]);LOADED[c]=!fc;if(c==='cat'&&S.cat.length){try{localStorage.setItem('oyra_categories',JSON.stringify(S.cat.map(x=>x.name)))}catch(e){}}if(c==='cust'&&!fc&&!S.cust.length&&O()&&!SEEDED){SEEDED=true;S.cust.push({id:uid(),name:'Walk-in Customer',phone:'\u2014'});save()}if(LOADED.cat&&LOADED.items&&O()&&!SEEDC){SEEDC=true;let f=null;try{f=localStorage.getItem('oyra_defcats2')}catch(e){}if(!f){const have=new Set(S.cat.map(c=>c.name.toLowerCase()));DEFAULT_CATS.forEach(n=>{if(!have.has(n.toLowerCase()))S.cat.push({id:uid(),name:n})});try{localStorage.setItem('oyra_defcats2','1')}catch(e){}save()}}cancelAnimationFrame(RAF);RAF=requestAnimationFrame(render)}
 function onStaff(l){STF=l;if(tab==='staff')render()}
 function onAuth(role,email){ROLE=role;EMAIL=email||'';const L=$('L');
  if(role){L.style.display='none';if(!O()&&!['dash','sales','items','cust'].includes(tab))tab='dash';sv(EMAIL+' \u00b7 '+role);render()}
- else{S={items:[],cust:[],inv:[],exp:[],pur:[],cat:[]};L.style.display='flex';$('lm').textContent=email?email+' is not approved yet. Ask the owner to add this email under Staff.':'Sign in to continue';$('lg').style.display=email?'none':'';$('lo').style.display=email?'':'none'}}
+ else{S={items:[],cust:[],inv:[],exp:[],pur:[],cat:[],cfg:[]};L.style.display='flex';$('lm').textContent=email?email+' is not approved yet. Ask the owner to add this email under Staff.':'Sign in to continue';$('lg').style.display=email?'none':'';$('lo').style.display=email?'':'none'}}
 function authErr(e){const bad=e.code&&e.code.indexOf('api-key-not-valid')>-1;$('lm').textContent=bad?'The Firebase apiKey in index.html is not correct. Copy it again from Firebase (Project settings > Your apps) and replace the apiKey line.':e.code?'Sign-in error: '+e.code:(e.message||'Error');$('lg').style.display=window.FB?'':'none'}
 function staff(){return head('Staff access',`<button class="p" onclick="addStaff()">+ Add staff</button>`)+`<div class="card"><p class="mu">Owner: ${EMAIL}. Staff sign in with their own Google account. They can bill, see stock and customers, but cannot see cost, profit, expenses, reports or staff settings.</p><div class="tw"><table>${STF.map(e=>`<tr><td>${e}</td><td class="r"><button class="s" onclick="FB.delStaff('${e}')">Remove</button></td></tr>`).join('')||'<tr><td class="mu">No staff added yet.</td></tr>'}</table></div></div>`}
 function addStaff(){modal('Add staff',`<label>Gmail address</label><input id="se" type="email" placeholder="name@gmail.com">`,()=>{const e=$('se').value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(e))return false;FB.addStaff(e)})}
@@ -177,7 +180,7 @@ function shown(k){let v=null;try{v=localStorage.getItem(SHOWK[k])}catch(e){}retu
 function togM(k){try{localStorage.setItem(SHOWK[k],shown(k)?'0':'1')}catch(e){}render()}
 function mcard(k,l,v,st){const s=shown(k);return `<div class='card'><div class='k'>${l} <button class='s' onclick='togM("${k}")' style='float:right;padding:1px 8px'>${s?'\ud83d\ude48 Hide':'\ud83d\udc41\ufe0f Show'}</button></div><div class='v' ${st||''}>${s?fmt(v):'\u20b9 \u2022\u2022\u2022\u2022\u2022'}</div></div>`}
 function mlabel(i){return i.method==='mixed'?'UPI '+fmt(i.upi||0)+' + Cash '+fmt(i.cash||0):({cash:'Cash',upi:'UPI',card:'Card',bank:'Bank Transfer'}[i.method]||'')}
-function viewSum(i){const c=ci(i),b=bal(i);return `<p class="r">Subtotal ${fmt(c.sub)}${c.disc?`<br>Discount \u2212${fmt(c.disc)}`:''}${c.cg||c.sg?`<br>CGST ${fmt(c.cg)}<br>SGST ${fmt(c.sg)}`:''}${Math.abs(c.ro)>.004?`<br>Round off ${fmt(c.ro)}`:''}<br><b style="font-size:18px">Total ${fmt(c.total)}</b><br>Received ${fmt(rec(i))}${i.method?' ('+mlabel(i)+')':''}<br>Balance due ${fmt(b)}</p><p class="mu">Status: ${stTxt(i).toUpperCase()}${i.upiRef?' \u00b7 Ref: '+esc(i.upiRef):''}<br>${esc(i.notes==null?'Thank you for shopping with OYRA':i.notes)}</p>`}
+function viewSum(i){const c=ci(i),b=bal(i);return `<p class="r">Subtotal ${fmt(c.sub)}${c.disc?`<br>Discount \u2212${fmt(c.disc)}`:''}${c.cg||c.sg?`<br>CGST ${fmt(c.cg)}<br>SGST ${fmt(c.sg)}`:''}${Math.abs(c.ro)>.004?`<br>Round off ${fmt(c.ro)}`:''}<br><b style="font-size:18px">Total ${fmt(c.total)}</b><br>Received ${fmt(rec(i))}${i.method?' ('+mlabel(i)+')':''}<br>Balance due ${fmt(b)}</p><p class="mu">Status: ${stTxt(i).toUpperCase()}${i.paidAt?' \u00b7 Paid on '+fmtDT(i.paidAt):''}${i.upiRef?' \u00b7 Ref: '+esc(i.upiRef):''}<br>${esc(i.notes==null?'Thank you for shopping with OYRA':i.notes)}</p>`}
 function editInv(id){const i=S.inv.find(x=>x.id===id);if(i)invModal(i)}
 function delInv(id){const i=S.inv.find(x=>x.id===id);if(!i)return;
  modal('Delete invoice',`<p style="font-size:15px">Delete <b>${esc(i.no)}</b>? This cannot be undone.</p>`,()=>{i.lines.forEach(l=>{const x=it$(l.id);if(x)x.stock+=l.qty});S.inv=S.inv.filter(x=>x.id!==id);save();render()},'Delete','Cancel');
@@ -188,13 +191,7 @@ function setSP(p){SP=p;render()}
 function salesFlt(a,b,F){const tt=F.reduce((s,i)=>s+tot(i),0);
  return `<div class='chips'>${PL.map(p=>`<button class='${p[0]===SP?'on':''}' data-p='${p[0]}' onclick='setSP(this.dataset.p)'>${p[1]}</button>`).join('')}</div>`+(SP==='custom'?`<div class='row' style='margin-bottom:12px;max-width:380px'><input type='date' value='${a}' onchange='SF=this.value;render()'><input type='date' value='${b}' onchange='ST=this.value;render()'></div>`:'')+`<div class='mu' style='margin:-4px 0 12px'>${SP==='all'?'All invoices':a===b?a:a+' to '+b} \u00b7 ${F.length} invoice${F.length===1?'':'s'} \u00b7 ${fmt(tt)}</div>`}
 function askDel(msg,fn){modal('Delete',`<p style="font-size:15px">${msg}</p>`,()=>{fn()},'Delete','Cancel');$('ok').style.cssText='background:#ef4444;color:#fff'}
-function editPur(id){const p=S.pur.find(x=>x.id===id);if(!p)return;
- const c0=p.cat||(it$(p.item)||{}).cat||cats()[0]||'',a0=p.amt!==undefined?p.amt:(p.qty||0)*(p.cost||0);
- modal('Edit purchase',`<label>Supplier</label><input id="su" value="${esc(p.sup==='\u2014'?'':p.sup)}"><label>Category</label><select id="pc" data-prev="${esc(c0)}" onchange="catSel(this)">${catOpts(c0)}</select><label>Amount ₹</label><input id="pa" type="number" min="0" step="any" value="${a0}"><label>Date</label><input id="pd2" type="date" value="${p.date}"><div id="pe" style="color:var(--er);margin-top:10px"></div>`,()=>{
-  const c=$('pc').value,a=+$('pa').value;
-  if(!c||c==='__new'){$('pe').textContent='Please choose a category.';return false}
-  if(!(a>0)){$('pe').textContent='Please enter the amount.';return false}
-  Object.assign(p,{sup:$('su').value.trim()||'\u2014',cat:c,amt:a,date:$('pd2').value||p.date});save();render()},'Update Purchase')}
+function editPur(id){const p=S.pur.find(x=>x.id===id);if(p)purModal(p)}
 function delPur(id){const p=S.pur.find(x=>x.id===id);if(!p)return;askDel('Delete the purchase from <b>'+esc(p.sup)+'</b> ('+fmt(p.amt!==undefined?p.amt:p.qty*p.cost)+')? This cannot be undone.',()=>{S.pur=S.pur.filter(x=>x.id!==id);save();render()})}
 function editCust(id){const c=S.cust.find(x=>x.id===id);if(!c)return;
  modal('Edit customer',`<label>Name</label><input id="n" value="${esc(c.name)}"><label>Phone (WhatsApp number)</label><input id="p" type="tel" value="${esc(c.phone==='\u2014'?'':c.phone)}">`,()=>{const n=$('n').value.trim();if(!n)return false;c.name=n;c.phone=$('p').value.trim()||'\u2014';save();render()},'Update Customer')}
@@ -204,6 +201,43 @@ function delCust(id){const c=S.cust.find(x=>x.id===id);if(!c)return;const n=S.in
 function editExp(id){const e=S.exp.find(x=>x.id===id);if(!e)return;
  modal('Edit expense',`<label>Details</label><input id="t" value="${esc(e.title)}"><label>Amount ₹</label><input id="a" type="number" min="0" step="any" value="${e.amt}"><label>Date</label><input id="d" type="date" value="${e.date}">`,()=>{if(!$('t').value.trim()||!(+$('a').value>0))return false;Object.assign(e,{title:$('t').value.trim(),amt:+$('a').value,date:$('d').value||e.date});save();render()},'Update Expense')}
 function delExp(id){const e=S.exp.find(x=>x.id===id);if(!e)return;askDel('Delete the expense <b>'+esc(e.title)+'</b> ('+fmt(e.amt)+')? This cannot be undone.',()=>{S.exp=S.exp.filter(x=>x.id!==id);save();render()})}
+const fmtDT=s=>{const d=new Date(s);return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})};
+const codeOf=l=>{const x=it$(l.id);return x&&x.code?'<br><span class="mu" style="font-size:11px">Code: '+esc(x.code)+'</span>':''};
+const getCfg=()=>S.cfg.find(c=>c.id==='main')||{};
+function upiUrl(am,note){const c=getCfg();return 'upi://pay?pa='+encodeURIComponent(c.upi||'')+'&pn='+encodeURIComponent(c.name||'OYRA')+(am?'&am='+am.toFixed(2):'')+'&cu=INR'+(note?'&tn='+encodeURIComponent(note):'')}
+function mkQR(el,text,size){el.innerHTML='';if(typeof QRCode==='undefined'){el.innerHTML='<div style="width:'+size+'px;line-height:1.4;padding:30px 10px;color:#555;font-size:13px">QR could not load. Use the UPI ID below or the Pay with UPI app button.</div>';return}new QRCode(el,{text,width:size,height:size,correctLevel:QRCode.CorrectLevel.M})}
+function ppLines(i){return i.lines.map(l=>{const x=it$(l.id)||{};return `<div class="trw" style="text-align:left;align-items:flex-start"><span>${thumb(x,34)} <b>${esc(l.name)}</b><br><span class="mu" style="font-size:12px">${x.code?'Code: '+esc(x.code)+' \u00b7 ':''}${fmt(l.price)} \u00d7 ${l.qty}</span></span><b>${fmt(l.qty*l.price)}</b></div>`}).join('')}
+function ppClose(){const p=$('PP');p.style.display='none';p.innerHTML=''}
+function payPage(id){
+ const i=S.inv.find(x=>x.id===id);if(!i)return;const c=getCfg(),b=bal(i),ci2=ci(i);
+ if(!c.upi){if(O()){alert('Add your UPI ID first in Settings.');tab='settings';render()}else alert('The UPI ID is not set yet. Ask the owner to add it in Settings.');return}
+ if(b<=0.005){alert('This invoice is already fully paid.');return}
+ const P=$('PP');P.style.display='block';P.scrollTop=0;
+ P.innerHTML=`<div class="pp"><div class="logo" style="color:var(--pr2);font-size:30px">OYRA</div><p class="mu" style="margin:4px 0 14px">Scan to pay with any UPI app</p>
+<div class="qrb" id="ppq"></div>
+<p style="margin:14px 0 2px" class="mu">UPI ID</p><p style="font-size:19px;margin:0"><b>${esc(c.upi)}</b> <button class="s" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(c.upi)}');this.textContent='Copied'">Copy</button></p><p class="mu" style="margin:2px 0 0">${esc(c.name||'OYRA')}</p>
+<div class="card" style="margin:18px 0;text-align:left"><div class="mu" style="font-size:12px">Order ${esc(i.no)} \u00b7 ${esc(cn(i.cust))}</div>${ppLines(i)}${ci2.disc?`<div class="trw"><span>Discount</span><b>\u2212${fmt(ci2.disc)}</b></div>`:''}<div class="trw" style="border-top:1px solid var(--bd);padding-top:10px"><span>Total</span><b>${fmt(ci2.total)}</b></div>${rec(i)>0?`<div class="trw"><span>Already paid</span><b>${fmt(rec(i))}</b></div>`:''}</div>
+<div class="mu">Amount to pay</div><div style="font-size:38px;font-weight:800;color:#facc15;margin:2px 0 14px">${fmt(b)}</div>
+<a class="p" href="${esc(upiUrl(b,'Order '+i.no))}" style="display:block;text-decoration:none;padding:12px;border-radius:10px;margin-bottom:10px;border:1px solid var(--bd);color:var(--tx)">Pay with UPI app (on this phone)</a>
+<button class="p" style="width:100%;padding:15px;font-size:17px" onclick="confirmPaid('${i.id}')">I Have Paid</button>
+<button style="width:100%;margin-top:10px" onclick="ppClose()">Back</button>
+<p class="mu" style="font-size:12px;margin-top:14px">Tapping "I Have Paid" records the order as paid. The shop should check the payment in the UPI app or bank message.</p></div>`;
+ mkQR($('ppq'),upiUrl(b,'Order '+i.no),220)}
+function confirmPaid(id){const i=S.inv.find(x=>x.id===id);if(!i)return;const b=bal(i),now=new Date();
+ if(b>0)i.upi=Math.round(((i.upi||0)+b)*100)/100;
+ i.received=tot(i);i.paid=true;i.method=(i.cash||0)>0?'mixed':'upi';i.paidAt=now.toISOString();i.paidVia='UPI';
+ save();render();thanks(i,b)}
+function thanks(i,b){
+ $('PP').scrollTop=0;
+ $('PP').innerHTML=`<div class="pp"><div style="font-size:64px;line-height:1.1">\u2705</div><h1 style="font-size:26px;margin:8px 0 4px">Thank You, Order Confirmed</h1><p class="mu" style="margin:0 0 16px">Your payment has been recorded</p>
+<div class="card" style="text-align:left"><div class="trw"><span>Order</span><b>${esc(i.no)}</b></div><div class="trw"><span>Status</span><span class="b paid">PAID</span></div><div class="trw"><span>Paid via</span><b>UPI</b></div><div class="trw"><span>Amount paid</span><b>${fmt(b)}</b></div><div class="trw"><span>Date and time</span><b>${fmtDT(i.paidAt)}</b></div><div style="border-top:1px solid var(--bd);margin-top:8px;padding-top:6px">${ppLines(i)}</div></div>
+<button class="p" style="width:100%;margin-top:16px;padding:14px" onclick="waSend('${i.id}')">Send receipt on WhatsApp</button><button style="width:100%;margin-top:10px" onclick="ppClose()">Done</button></div>`}
+function settings(){const c=getCfg();return head('Settings','')+`<div class="card"><h3 style="margin:0 0 4px">UPI payment</h3><p class="mu" style="margin:0 0 6px">This UPI ID is shown to customers on the payment page, with a QR code.</p><label>Your UPI ID</label><input id="cu1" value="${esc(c.upi||'')}" placeholder="name@bank"><label>Name shown to customer</label><input id="cn1" value="${esc(c.name||'OYRA')}"><div id="ce" style="color:var(--er);margin-top:8px"></div><div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="p" onclick="saveCfg()">Save</button><button onclick="qrPreview()">Preview QR</button></div></div>`}
+function saveCfg(){const u=$('cu1').value.trim(),n=$('cn1').value.trim();if(!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(u)){$('ce').textContent='Enter a valid UPI ID, like name@bank';return}
+ const c=S.cfg.find(x=>x.id==='main');if(c){c.upi=u;c.name=n||'OYRA'}else S.cfg.push({id:'main',upi:u,name:n||'OYRA'});save();render();alert('Saved.')}
+function qrPreview(){const u=$('cu1').value.trim(),n=$('cn1').value.trim()||'OYRA';if(!u){$('ce').textContent='Type your UPI ID first.';return}
+ modal('QR preview','<div style="text-align:center"><div class="qrb" id="qpv"></div><p class="mu">Scan it with a UPI app to check the name that shows up.</p></div>',()=>{},'OK');
+ mkQR($('qpv'),'upi://pay?pa='+encodeURIComponent(u)+'&pn='+encodeURIComponent(n)+'&cu=INR',200)}
 function waSend(id){
  const i=S.inv.find(x=>x.id===id);if(!i)return;
  const c=S.cust.find(x=>x.id===i.cust)||{},d=(c.phone||'').replace(/\D/g,'');
@@ -230,12 +264,12 @@ const sub=i=>{const c=ci(i);return c.sub-c.disc};
 const cn=id=>(S.cust.find(c=>c.id===id)||{name:'—'}).name;
 const it$=id=>S.items.find(x=>x.id===id);
 let tab='dash',cat='All';
-const TABS=[['dash','▦','Dashboard'],['sales','🧾','Sales Invoices'],['items','📦','Items & Stock'],['pur','🛒','Purchases'],['cust','👥','Customers'],['exp','💸','Expenses'],['rep','📊','Reports'],['staff','👤','Staff']];
+const TABS=[['dash','▦','Dashboard'],['sales','🧾','Sales Invoices'],['items','📦','Items & Stock'],['pur','🛒','Purchases'],['cust','👥','Customers'],['exp','💸','Expenses'],['rep','📊','Reports'],['staff','👤','Staff'],['settings','⚙️','Settings']];
 function go(t){tab=t;render()}
 function render(){if(!ROLE)return;
  $('nav').innerHTML=TABS.filter(t=>O()||['dash','sales','items','cust'].includes(t[0])).map(t=>`<a class="${t[0]===tab?'on':''}" onclick="go('${t[0]}')">${t[1]} <span>${t[2]}</span></a>`).join('');
  {const on=document.querySelector('#nav a.on');if(on&&innerWidth<=760&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'})}
- $('v').innerHTML=({dash,sales,items,pur,cust,exp,rep,staff})[tab]();
+ $('v').innerHTML=({dash,sales,items,pur,cust,exp,rep,staff,settings})[tab]();
 }
 const head=(t,btn)=>`<div class="top"><h1>${t}</h1><div><button onclick="window.print()">⬇ PDF</button> ${btn||''}</div></div>`;
 const mon=d=>d.slice(0,7)===day(0).slice(0,7);
@@ -287,16 +321,16 @@ function dashOld(){
 }
 function sales(){
  const[a,b]=prange(SP,SF,ST),F=S.inv.filter(i=>i.date>=a&&i.date<=b);
- return head('Sales Invoices',`${O()?`<button onclick="openRep()">📄 Sales report</button>`:''} <button class="p" onclick="newInv()">+ New Invoice</button>`)+salesFlt(a,b,F)+`<div class="card tw"><table><tr><th>No.</th><th>Date</th><th>Customer</th><th class="r">Amount</th><th>Status</th><th></th></tr>${F.slice().reverse().map(i=>`<tr><td>${i.no}</td><td>${i.date}</td><td>${cn(i.cust)}</td><td class="r">${fmt(tot(i))}</td><td><span class="b ${stTxt(i)==='Paid'?'paid':'due'}">${stTxt(i)}</span></td><td class="r"><button class="s" onclick="view('${i.id}')">View</button> <button class="s" onclick="waSend('${i.id}')">WhatsApp</button> ${i.paid?'':`<button class="s" onclick="pay('${i.id}')">Mark paid</button>`}${O()?` <button class="s ic" title="Edit" onclick="editInv('${i.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delInv('${i.id}')">${TRASH}</button>`:''}</td></tr>`).join('')}</table></div>`;
+ return head('Sales Invoices',`${O()?`<button onclick="openRep()">📄 Sales report</button>`:''} <button class="p" onclick="newInv()">+ New Invoice</button>`)+salesFlt(a,b,F)+`<div class="card tw"><table><tr><th>No.</th><th>Date</th><th>Customer</th><th class="r">Amount</th><th>Status</th><th></th></tr>${F.slice().reverse().map(i=>`<tr><td>${i.no}</td><td>${i.date}</td><td>${cn(i.cust)}</td><td class="r">${fmt(tot(i))}</td><td><span class="b ${stTxt(i)==='Paid'?'paid':'due'}">${stTxt(i)}</span></td><td class="r">${bal(i)>0.005?`<button class="s" onclick="payPage('${i.id}')">💳 UPI</button> `:''}<button class="s" onclick="view('${i.id}')">View</button> <button class="s" onclick="waSend('${i.id}')">WhatsApp</button> ${i.paid?'':`<button class="s" onclick="pay('${i.id}')">Mark paid</button>`}${O()?` <button class="s ic" title="Edit" onclick="editInv('${i.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delInv('${i.id}')">${TRASH}</button>`:''}</td></tr>`).join('')}</table></div>`;
 }
 function pay(id){const i=S.inv.find(x=>x.id===id);i.paid=true;i.received=tot(i);save();render()}
 function view(id){
  const i=S.inv.find(x=>x.id===id),s=sub(i),g=tot(i)-s;
- modal('Invoice '+i.no,`<div class="inv"><h2>OYRA</h2><div class="mu">Perfumes · Accessories · Air Fresheners · Toys</div><hr style="border:0;border-top:1px solid var(--bd)"><div class="row" style="justify-content:space-between"><div><b>Bill to:</b><br>${cn(i.cust)}</div><div class="r">No: ${i.no}<br>Date: ${i.date}</div></div><div class="tw"><table style="margin-top:10px"><tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Total</th></tr>${i.lines.map(l=>`<tr><td>${thumb(it$(l.id),28)} ${l.name}</td><td class="r">${l.qty}</td><td class="r">${fmt(l.price)}</td><td class="r">${fmt(l.qty*l.price)}</td></tr>`).join('')}</table></div>${viewSum(i)}<button class="p" onclick="waSend('${i.id}')">Send on WhatsApp</button></div>`,()=>{window.print();return false},'Print / PDF');
+ modal('Invoice '+i.no,`<div class="inv"><h2>OYRA</h2><div class="mu">Perfumes · Accessories · Air Fresheners · Toys</div><hr style="border:0;border-top:1px solid var(--bd)"><div class="row" style="justify-content:space-between"><div><b>Bill to:</b><br>${cn(i.cust)}</div><div class="r">No: ${i.no}<br>Date: ${i.date}</div></div><div class="tw"><table style="margin-top:10px"><tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Total</th></tr>${i.lines.map(l=>`<tr><td>${thumb(it$(l.id),28)} ${l.name}${codeOf(l)}</td><td class="r">${l.qty}</td><td class="r">${fmt(l.price)}</td><td class="r">${fmt(l.qty*l.price)}</td></tr>`).join('')}</table></div>${viewSum(i)}<button class="p" onclick="waSend('${i.id}')">Send on WhatsApp</button></div>`,()=>{window.print();return false},'Print / PDF');
 }
 function items(){
- const l=S.items.filter(x=>(cat==='All'||x.cat===cat)&&(!IQ||(x.name+' '+x.cat).toLowerCase().includes(IQ.toLowerCase())));
- return head('Items & Stock',O()?`<button onclick="openCats()">Manage categories</button> <button class="p" onclick="addItem()">+ Add Item</button>`:'')+`<input id="iq" placeholder="🔍 Search items by name or category..." value="${esc(IQ)}" oninput="srchItems(this)" style="margin-bottom:10px"><div class="chips">${['All',...cats()].map(c=>`<button class="${c===cat?'on':''}" onclick="cat='${c}';render()">${c}</button>`).join('')}</div><div class="card tw"><table><tr><th>Photo</th><th>Item</th><th>Category</th>${O()?'<th class="r">Cost</th>':''}<th class="r">Price</th><th class="r">Stock</th><th></th></tr>${l.map(x=>`<tr><td onclick="zoom('${x.id}')" style="cursor:pointer">${thumb(x,40)}</td><td>${x.name}</td><td>${x.cat}</td>${O()?`<td class="r">${fmt(x.cost)}</td>`:''}<td class="r">${fmt(x.price)}</td><td class="r"><span class="b ${x.stock>LOWQ?'in':x.stock?'low':'out'}">${x.stock}</span></td><td class="r">${O()?`<button class="s" onclick="editItem('${x.id}')">Edit</button> <button class="s" onclick="delItem('${x.id}')">Delete</button>`:''}</td></tr>`).join('')}</table></div>`;
+ const l=S.items.filter(x=>(cat==='All'||x.cat===cat)&&(!IQ||(x.name+' '+x.cat+' '+(x.code||'')).toLowerCase().includes(IQ.toLowerCase())));
+ return head('Items & Stock',O()?`<button onclick="openCats()">Manage categories</button> <button class="p" onclick="addItem()">+ Add Item</button>`:'')+`<input id="iq" placeholder="🔍 Search items by name, code or category..." value="${esc(IQ)}" oninput="srchItems(this)" style="margin-bottom:10px"><div class="chips">${['All',...cats()].map(c=>`<button class="${c===cat?'on':''}" onclick="cat='${c}';render()">${c}</button>`).join('')}</div><div class="card tw"><table><tr><th>Photo</th><th>Code</th><th>Item</th><th>Category</th>${O()?'<th class="r">Cost</th>':''}<th class="r">Price</th><th class="r">Stock</th><th></th></tr>${l.map(x=>`<tr><td onclick="zoom('${x.id}')" style="cursor:pointer">${thumb(x,40)}</td><td>${esc(x.code||'')}</td><td>${x.name}</td><td>${x.cat}</td>${O()?`<td class="r">${fmt(x.cost)}</td>`:''}<td class="r">${fmt(x.price)}</td><td class="r"><span class="b ${x.stock>LOWQ?'in':x.stock?'low':'out'}">${x.stock}</span></td><td class="r">${O()?`<button class="s" onclick="editItem('${x.id}')">Edit</button> <button class="s" onclick="delItem('${x.id}')">Delete</button>`:''}</td></tr>`).join('')}</table></div>`;
 }
 function delItem(id){if(confirm('Delete this item?')){S.items=S.items.filter(x=>x.id!==id);save();render()}}
 const GSTS=[0,3,5,12,18];
@@ -322,13 +356,14 @@ function phLoad(f){
    PH=d;phDraw('Photo ready ✓ ('+Math.round(d.length*.75/1024)+' KB)')};
   im.src=r.result};
  pgMsg('Uploading 0%');r.readAsDataURL(f)}
-function itemForm(x){x=x||{};PH=x.photo||'';const c=x.cat||cats()[0]||'';return `<label>Product Photo (optional)</label><div id="pbox" class="pb"></div><label>Name</label><input id="n" value="${(x.name||'').replace(/"/g,'&quot;')}"><label>Category</label><select id="c" data-prev="${c}" onchange="catSel(this)">${catOpts(c)}</select><div class="row"><div><label>Cost ₹</label><input id="co" type="number" min="0" step="any" value="${x.cost??''}"></div><div><label>Selling price ₹</label><input id="pr" type="number" min="0" step="any" value="${x.price??''}"></div></div><div class="row"><div><label>${x.id?'Stock':'Opening stock'}</label><input id="st" type="number" min="0" value="${x.stock??0}"></div></div><div id="ie" style="color:var(--er);margin-top:10px"></div>`}
-function itemRead(){const n=$('n').value.trim(),c=$('c').value,co=$('co').value,pr=$('pr').value;
- const m=!n?'Please enter the item name.':(!c||c==='__new')?'Please choose a category.':co===''?'Please enter the cost price.':!(+pr>0)?'Please enter the selling price.':'';
+function itemForm(x){x=x||{};PH=x.photo||'';const c=x.cat||cats()[0]||'';return `<label>Product Photo (optional)</label><div id="pbox" class="pb"></div><label>Name</label><input id="n" value="${(x.name||'').replace(/"/g,'&quot;')}"><label>Product code (optional)</label><div class="row"><input id="cd" value="${esc(x.code||'')}" placeholder="e.g. 101-01 or scan barcode" style="flex:1"><button class="s" onclick="autoCode()">Auto</button></div><label>Category</label><select id="c" data-prev="${c}" onchange="catSel(this)">${catOpts(c)}</select><div class="row"><div><label>Cost ₹</label><input id="co" type="number" min="0" step="any" value="${x.cost??''}"></div><div><label>Selling price ₹</label><input id="pr" type="number" min="0" step="any" value="${x.price??''}"></div></div><div class="row"><div><label>${x.id?'Stock':'Opening stock'}</label><input id="st" type="number" min="0" value="${x.stock??0}"></div></div><div id="ie" style="color:var(--er);margin-top:10px"></div>`}
+function itemRead(sid){const n=$('n').value.trim(),c=$('c').value,co=$('co').value,pr=$('pr').value,cd=$('cd').value.trim();
+ const m=!n?'Please enter the item name.':(cd&&S.items.some(x=>x.id!==sid&&(x.code||'').toLowerCase()===cd.toLowerCase()))?'This code is already used by another item.':(!c||c==='__new')?'Please choose a category.':co===''?'Please enter the cost price.':!(+pr>0)?'Please enter the selling price.':'';
  if(m){$('ie').textContent=m;return null}
- return{name:n,cat:c,cost:+co,price:+pr,stock:+$('st').value||0,gst:0,photo:PH}}
+ return{name:n,code:cd,cat:c,cost:+co,price:+pr,stock:+$('st').value||0,gst:0,photo:PH}}
+function autoCode(){let mx=0;S.items.forEach(x=>{const m=/^OYR-(\d+)$/.exec(x.code||'');if(m)mx=Math.max(mx,+m[1])});$('cd').value='OYR-'+String(mx+1).padStart(4,'0')}
 function addItem(){modal('Add item',itemForm(),()=>{const v=itemRead();if(!v)return false;S.items.push({id:uid(),...v});cat='All';save();render()});phDraw()}
-function editItem(id){const x=it$(id);if(!x)return;modal('Edit item',itemForm(x),()=>{const v=itemRead();if(!v)return false;Object.assign(x,v);save();render()});phDraw()}
+function editItem(id){const x=it$(id);if(!x)return;modal('Edit item',itemForm(x),()=>{const v=itemRead(id);if(!v)return false;Object.assign(x,v);save();render()});phDraw()}
 function pkLine(x,m){return thumb(x,30)+' <span>'+x.name+(m==='sale'?' - '+fmt(x.price)+' · Stock '+x.stock:' - Stock '+x.stock)+'</span>'}
 function pickHTML(id){return `<input type="hidden" id="${id}" value="${S.items[0]?S.items[0].id:''}"><div class="pk" id="${id}_b" onclick="pkTog('${id}')"></div><div class="pl" id="${id}_l" style="display:none"></div>`}
 function pkDraw(id){const h=$(id),x=it$(h.value),m=h.dataset.m;
@@ -338,15 +373,26 @@ function pkInit(id,m){$(id).dataset.m=m;pkDraw(id)}
 function pkTog(id){const l=$(id+'_l');if(S.items.length)l.style.display=l.style.display==='none'?'block':'none'}
 function pkSet(id,v){$(id).value=v;$(id+'_l').style.display='none';pkDraw(id)}
 function pur(){
- return head('Purchases',`<button class="p" onclick="addPur()">+ Add Purchase</button>`)+`<div class="card tw"><table><tr><th>Date</th><th>Supplier</th><th>Category</th><th class="r">Amount</th><th></th></tr>${[...S.pur].reverse().map(p=>`<tr><td>${p.date}</td><td>${esc(p.sup)}</td><td>${esc(p.cat||(it$(p.item)||{}).cat||'\u2014')}</td><td class="r">${fmt(p.amt!==undefined?p.amt:p.qty*p.cost)}</td><td class="r"><button class="s ic" title="Edit" onclick="editPur('${p.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delPur('${p.id}')">${TRASH}</button></td></tr>`).join('')}</table></div>`;
+ return head('Purchases',`<button class="p" onclick="addPur()">+ Add Purchase</button>`)+`<div class="card tw"><table><tr><th>Date</th><th>Supplier</th><th>Category</th><th class="r">Amount</th><th></th></tr>${[...S.pur].reverse().map(p=>`<tr><td>${p.date}</td><td>${esc(p.sup)}</td><td>${p.parts&&p.parts.length>1?p.parts.map(x=>esc(x.cat)+' '+fmt(x.amt)).join(' \u00b7 '):esc(p.cat||(it$(p.item)||{}).cat||'\u2014')}</td><td class="r">${fmt(p.amt!==undefined?p.amt:p.qty*p.cost)}</td><td class="r"><button class="s ic" title="Edit" onclick="editPur('${p.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delPur('${p.id}')">${TRASH}</button></td></tr>`).join('')}</table></div>`;
 }
-function addPur(){
- modal('Add purchase',`<label>Supplier</label><input id="su" placeholder="Supplier name"><label>Category</label><select id="pc" data-prev="${cats()[0]||''}" onchange="catSel(this)">${catOpts(cats()[0])}</select><label>Amount ₹</label><input id="pa" type="number" min="0" step="any" placeholder="Total amount paid"><div id="pe" style="color:var(--er);margin-top:10px"></div>`,()=>{
-  const c=$('pc').value,a=+$('pa').value;
-  if(!c||c==='__new'){$('pe').textContent='Please choose a category.';return false}
-  if(!(a>0)){$('pe').textContent='Please enter the amount.';return false}
-  S.pur.push({id:uid(),date:day(0),sup:$('su').value.trim()||'\u2014',cat:c,amt:a});save();render()});
-}
+function addPur(){purModal()}
+let PR=[];
+function purTot(){const e=$('ptot');if(e)e.textContent=fmt(PR.reduce((s,r)=>s+(+r.amt||0),0))}
+function purRows(){
+ $('prs').innerHTML=PR.map((r,k)=>`<div class="ir"><select data-prev="${esc(r.cat)}" onchange="prSel(${k},this)">${catOpts(r.cat)}</select><input type="number" min="0" step="any" placeholder="Amount ₹" value="${r.amt||''}" oninput="PR[${k}].amt=+this.value||0;purTot()" style="width:130px"><button class="s ic" title="Remove" onclick="prDel(${k})"${PR.length<2?' disabled':''}>${TRASH}</button></div>`).join('');purTot()}
+function prSel(k,s){if(s.value==='__new'){catPrompt(n=>{const v=n||s.dataset.prev||cats()[0]||'';PR[k].cat=v;s.innerHTML=catOpts(v);s.value=v;s.dataset.prev=v});return}PR[k].cat=s.value;s.dataset.prev=s.value}
+function prAdd(){PR.push({cat:cats()[0]||'',amt:0});purRows()}
+function prDel(k){if(PR.length<2)return;PR.splice(k,1);purRows()}
+function purModal(p){
+ PR=p?(p.parts&&p.parts.length?p.parts.map(x=>({...x})):[{cat:p.cat||(it$(p.item)||{}).cat||cats()[0]||'',amt:p.amt!==undefined?p.amt:(p.qty||0)*(p.cost||0)}]):[{cat:cats()[0]||'',amt:0}];
+ modal(p?'Edit purchase':'Add purchase',`<label>Supplier</label><input id="su" value="${esc(p&&p.sup!=='\u2014'?p.sup:'')}" placeholder="Supplier name"><label>Categories and amounts (add more than one category if needed)</label><div id="prs"></div><button class="s" onclick="prAdd()">+ Add another category</button><div class="trw" style="margin-top:12px"><span>Total amount</span><b id="ptot" style="font-size:20px"></b></div>${p?`<label>Date</label><input id="pd2" type="date" value="${p.date}">`:''}<div id="pe" style="color:var(--er);margin-top:10px"></div>`,()=>{
+  const m={};PR.forEach(r=>{if(r.cat&&r.cat!=='__new'&&r.amt>0)m[r.cat]=(m[r.cat]||0)+r.amt});
+  const parts=Object.keys(m).map(c=>({cat:c,amt:Math.round(m[c]*100)/100}));
+  if(!parts.length){$('pe').textContent='Choose a category and enter an amount.';return false}
+  const o={sup:$('su').value.trim()||'\u2014',cat:parts.map(x=>x.cat).join(', '),amt:Math.round(parts.reduce((s,x)=>s+x.amt,0)*100)/100,parts};
+  if(p){o.date=$('pd2').value||p.date;Object.assign(p,o)}else S.pur.push({id:uid(),date:day(0),...o});
+  save();render()},p?'Update Purchase':'Save Purchase');
+ purRows()}
 function cust(){
  return head('Customers',`<button class="p" onclick="addCust()">+ Add Customer</button>`)+`<div class="card tw"><table><tr><th>Name</th><th>Phone</th><th class="r">Total billed</th><th class="r">Balance due</th><th></th></tr>${S.cust.map(c=>{const a=S.inv.filter(i=>i.cust===c.id);return `<tr><td>${c.name}</td><td>${c.phone}</td><td class="r">${fmt(a.reduce((s,i)=>s+tot(i),0))}</td><td class="r">${fmt(a.reduce((s,i)=>s+bal(i),0))}</td><td class="r">${O()?`<button class="s ic" title="Edit" onclick="editCust('${c.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delCust('${c.id}')">${TRASH}</button>`:''}</td></tr>`}).join('')}</table></div>`;
 }
@@ -370,13 +416,14 @@ const lineOf=(x,q)=>({id:x.id,name:x.name,cat:x.cat,qty:q||1,price:x.price,cost:
 function calc(L,disc,ro){const g=L.reduce((a,l)=>a+l.qty*l.price,0),d=Math.min(Math.max(disc||0,0),g),raw=g-d,total=ro?Math.round(raw):Math.round(raw*100)/100;return{sub:g,disc:d,cg:0,sg:0,ro:total-raw,total}}
 function newInv(){invModal()}
 function drawRows(){
- $('rows').innerHTML=ML.length?ML.map((l,k)=>{const x=it$(l.id);return `<div class="ir">${thumb(x,32)}<div style="flex:1;min-width:0"><b>${esc(l.name)}</b><div class="mu" style="font-size:12px">${fmt(l.price)} each${x?' \u00b7 Stock '+x.stock:' \u00b7 item removed'}</div></div><input type="number" min="1" value="${l.qty}" oninput="mlQ(${k},this.value)" style="width:70px"><b class="am" id="am${k}">${fmt(l.qty*l.price)}</b><button class="s ic" title="Remove item" onclick="delRow(${k})">${TRASH}</button></div>`}).join(''):'<p class="mu">No items added yet</p>'}
+ $('rows').innerHTML=ML.length?ML.map((l,k)=>{const x=it$(l.id);return `<div class="ir">${thumb(x,32)}<div style="flex:1;min-width:0"><b>${esc(l.name)}</b><div class="mu" style="font-size:12px">${x&&x.code?'Code '+esc(x.code)+' \u00b7 ':''}${fmt(l.price)} each${x?' \u00b7 Stock '+x.stock:' \u00b7 item removed'}</div></div><input type="number" min="1" value="${l.qty}" oninput="mlQ(${k},this.value)" style="width:70px"><b class="am" id="am${k}">${fmt(l.qty*l.price)}</b><button class="s ic" title="Remove item" onclick="delRow(${k})">${TRASH}</button></div>`}).join(''):'<p class="mu">No items added yet</p>'}
 function mlQ(k,v){ML[k].qty=Math.max(1,+v||1);$('am'+k).textContent=fmt(ML[k].qty*ML[k].price);recalc()}
 function delRow(k){ML.splice(k,1);drawRows();recalc()}
 function isr(){const q=$('isr').value.trim().toLowerCase(),l=$('isl');
- const r=S.items.filter(x=>!q||(x.name+' '+x.cat).toLowerCase().includes(q)).slice(0,30);
+ const r=S.items.filter(x=>!q||(x.name+' '+x.cat+' '+(x.code||'')).toLowerCase().includes(q)).slice(0,30);
  l.style.display='block';
- l.innerHTML=r.length?r.map(x=>`<div class="po" onclick="pickIt('${x.id}')">${thumb(x,30)} <span>${esc(x.name)} - ${fmt(x.price)} - Stock ${x.stock}</span></div>`).join(''):`<div class="po mu">${S.items.length?'No matching item':'No items found - Add item first in Items &amp; Stock'}</div>`}
+ l.innerHTML=r.length?r.map(x=>`<div class="po" onclick="pickIt('${x.id}')">${thumb(x,30)} <span>${x.code?esc(x.code)+' \u00b7 ':''}${esc(x.name)} - ${fmt(x.price)} - Stock ${x.stock}</span></div>`).join(''):`<div class="po mu">${S.items.length?'No matching item':'No items found - Add item first in Items &amp; Stock'}</div>`}
+function isEnter(){const q=$('isr').value.trim().toLowerCase();if(!q)return;const ex=S.items.find(x=>(x.code||'').toLowerCase()===q),m=S.items.filter(x=>(x.name+' '+x.cat+' '+(x.code||'')).toLowerCase().includes(q)),x=ex||(m.length===1?m[0]:null);if(x)pickIt(x.id)}
 function pickIt(id){const x=it$(id);if(!x)return;const e=ML.find(l=>l.id===id);if(e)e.qty+=1;else ML.push(lineOf(x));$('isr').value='';$('isl').style.display='none';drawRows();recalc()}
 function addMore(){$('isr').value='';isr();$('isr').focus()}
 function getRec(){return $('ipm').value==='mixed'?(+$('iup').value||0)+(+$('ics').value||0):(+$('irc').value||0)}
@@ -400,6 +447,21 @@ function recalc(src){
  $('tpf').style.display=c.total>0&&b<=0?'block':'none';
  if($('ipm').value==='mixed')$('irs').textContent='Total Paid = Cash + UPI = '+fmt(rc);
 }
+function invSave(){
+ const E=$('iee');
+ if(!ML.length){E.textContent='Add at least one item.';return null}
+ const cu2=$('icu').value;if(!cu2){E.textContent='Please add a customer first.';return null}
+ const c=calc(ML,+$('idc').value||0,$('iro').checked),m2=$('ipm').value,r=Math.round(getRec()*100)/100;
+ const o={date:$('idt').value||day(0),due:$('idd').value||$('idt').value||day(0),cust:cu2,lines:ML.map(l=>({...l})),notes:$('inn').value.trim(),method:m2,
+  upi:m2==='mixed'?(+$('iup').value||0):m2==='upi'?r:0,cash:m2==='mixed'?(+$('ics').value||0):m2==='cash'?r:0,upiRef:(m2==='upi'||m2==='mixed')?$('iur').value.trim():'',
+  received:r,disc:c.disc,round:$('iro').checked,cgst:c.cg,sgst:c.sg,total:c.total};
+ o.paid=c.total>0&&r>=c.total-0.005;
+ let inv;
+ if(EID){const old=S.inv.find(x=>x.id===EID);if(!old)return null;old.lines.forEach(l=>{const x=it$(l.id);if(x)x.stock+=l.qty});Object.assign(old,o);inv=old}
+ else{inv={id:uid(),no:nextNo(),...o};S.inv.push(inv)}
+ ML.forEach(l=>{const x=it$(l.id);if(x)x.stock-=l.qty});
+ save();render();return inv}
+function invPay(){const r=invSave();if(!r)return;closeM();if(bal(r)<=0.005){alert('This invoice is already fully paid.');return}payPage(r.id)}
 function invModal(i){
  EID=i?i.id:null;
  ML=i?i.lines.map(l=>({...l})):[];
@@ -410,7 +472,7 @@ function invModal(i){
  const MS=[['cash','Cash'],['upi','UPI'],['mixed','Mixed (Cash+UPI)'],['card','Card']];
  modal(i?'Edit Sales Invoice '+i.no:'New Sales Invoice',`<div class="row"><div><label>Invoice Date</label><input id="idt" type="date" value="${i?i.date:t}"></div><div><label>Due Date</label><input id="idd" type="date" value="${i?(i.due||i.date):t}"></div></div>
 <div class="row"><div><label>Customer</label><select id="icu">${S.cust.map(c=>`<option value="${c.id}"${c.id===cu?' selected':''}>${esc(c.name)}</option>`).join('')}</select></div><div><label>Payment Status</label><select id="ips" onchange="onStatus()"><option value="paid"${full?' selected':''}>Paid</option><option value="pending"${full?'':' selected'}>Pending</option></select></div></div>
-<label>Items</label><div id="rows"></div><div style="position:relative"><input id="isr" placeholder="Search item by name or code..." autocomplete="off" oninput="isr()" onfocus="isr()" onblur="setTimeout(function(){var l=$('isl');if(l)l.style.display='none'},200)"><div id="isl" class="pl" style="display:none;position:absolute;left:0;right:0;z-index:5"></div></div><button class="s" onclick="addMore()" style="margin-top:6px">+ Add another item</button>
+<label>Items</label><div id="rows"></div><div style="position:relative"><input id="isr" placeholder="Search item by name or code..." autocomplete="off" oninput="isr()" onfocus="isr()" onkeydown="if(event.key==='Enter'){event.preventDefault();isEnter()}" onblur="setTimeout(function(){var l=$('isl');if(l)l.style.display='none'},200)"><div id="isl" class="pl" style="display:none;position:absolute;left:0;right:0;z-index:5"></div></div><button class="s" onclick="addMore()" style="margin-top:6px">+ Add another item</button>
 <div class="iv2"><div>
 <label>Notes</label><textarea id="inn" rows="2">${esc(i?(i.notes==null?'':i.notes):'Thank you for your business.')}</textarea>
 <label>Payment method</label><select id="ipm" data-p="${m}" onchange="onMethod()">${MS.map(x=>`<option value="${x[0]}"${x[0]===m?' selected':''}>${x[1]}</option>`).join('')}</select>
@@ -418,6 +480,7 @@ function invModal(i){
 <div id="pM" style="display:none"><div class="row"><div><label>Cash Amount ₹</label><input id="ics" type="number" min="0" step="any" placeholder="ex 200" value="${cs}" oninput="recalc('pay')"></div><div><label>UPI Amount ₹</label><input id="iup" type="number" min="0" step="any" placeholder="ex 50" value="${up}" oninput="recalc('pay')"></div></div><div id="irs" class="mu" style="margin-top:6px">Total Paid = Cash + UPI = ₹0</div></div>
 <div id="pU"><label>UPI Transaction ID / Reference (optional)</label><input id="iur" value="${esc(i&&i.upiRef||'')}"></div>
 <label style="display:flex;gap:8px;align-items:center;color:var(--tx);margin-top:14px"><input type="checkbox" id="ipf" style="width:auto;accent-color:#facc15"${full?' checked':''} onchange="onFull()"> Mark as fully paid</label>
+<button class="p" onclick="invPay()" style="margin-top:14px;width:100%">💳 Save & collect UPI payment</button>
 </div><div class="card" style="padding:14px;align-self:start">
 <div class="trw"><span>Subtotal</span><b id="tsub"></b></div>
 <div class="trw"><span>Discount (₹)</span><input id="idc" type="number" min="0" step="any" value="${i&&i.disc||0}" oninput="recalc()" style="width:110px;text-align:right"></div>
@@ -425,19 +488,7 @@ function invModal(i){
 <div class="trw" style="border-top:1px solid var(--bd);padding-top:10px"><span style="font-size:16px">Total</span><b id="ttot" style="font-size:26px;color:#facc15"></b></div>
 <div class="trw"><span>Balance due</span><b id="tbal"></b></div>
 <div id="tpf" style="display:none;text-align:right"><span class="b paid">Paid in Full</span></div>
-</div></div><div id="iee" style="color:var(--er);margin-top:10px"></div>`,()=>{
-  const E=$('iee');
-  if(!ML.length){E.textContent='Add at least one item.';return false}
-  const cu2=$('icu').value;if(!cu2){E.textContent='Please add a customer first.';return false}
-  const c=calc(ML,+$('idc').value||0,$('iro').checked),m2=$('ipm').value,r=Math.round(getRec()*100)/100;
-  const o={date:$('idt').value||day(0),due:$('idd').value||$('idt').value||day(0),cust:cu2,lines:ML.map(l=>({...l})),notes:$('inn').value.trim(),method:m2,
-   upi:m2==='mixed'?(+$('iup').value||0):m2==='upi'?r:0,cash:m2==='mixed'?(+$('ics').value||0):m2==='cash'?r:0,upiRef:(m2==='upi'||m2==='mixed')?$('iur').value.trim():'',
-   received:r,disc:c.disc,round:$('iro').checked,cgst:c.cg,sgst:c.sg,total:c.total};
-  o.paid=c.total>0&&r>=c.total-0.005;
-  if(EID){const old=S.inv.find(x=>x.id===EID);if(!old)return;old.lines.forEach(l=>{const x=it$(l.id);if(x)x.stock+=l.qty});Object.assign(old,o)}
-  else S.inv.push({id:uid(),no:nextNo(),...o});
-  ML.forEach(l=>{const x=it$(l.id);if(x)x.stock-=l.qty});
-  save();render()},i?'Update Invoice':'Save Invoice','Cancel');
+</div></div><div id="iee" style="color:var(--er);margin-top:10px"></div>`,()=>invSave()?undefined:false,i?'Update Invoice':'Save Invoice','Cancel');
  document.querySelector('#M .mb').style.width='min(880px,100%)';
  showPay();drawRows();recalc();
 }
@@ -454,7 +505,7 @@ applyTheme();render();
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,deleteDoc,getDoc,onSnapshot,getDocsFromServer,waitForPendingWrites}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-const C=window.FIREBASE_CONFIG||{},OWN=(window.OWNER_EMAIL||'').toLowerCase(),COL=['items','cust','inv','exp','pur','cat'];
+const C=window.FIREBASE_CONFIG||{},OWN=(window.OWNER_EMAIL||'').toLowerCase(),COL=['items','cust','inv','exp','pur','cat','cfg'];
 const sj=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
 if(!C.apiKey||C.apiKey.startsWith('PASTE')){authErr({message:'Firebase settings are not added yet. Open index.html and paste them at the top.'})}
 else{
