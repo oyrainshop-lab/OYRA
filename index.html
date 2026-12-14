@@ -186,10 +186,17 @@ function delInv(id){const i=S.inv.find(x=>x.id===id);if(!i)return;
  modal('Delete invoice',`<p style="font-size:15px">Delete <b>${esc(i.no)}</b>? This cannot be undone.</p>`,()=>{i.lines.forEach(l=>{const x=it$(l.id);if(x)x.stock+=l.qty});S.inv=S.inv.filter(x=>x.id!==id);save();render()},'Delete','Cancel');
  $('ok').style.cssText='background:#ef4444;color:#fff'}
 let SP='all',SF='',ST='';
-function prange(p,f,to){const t=day(0);if(p==='today')return[t,t];if(p==='7')return[day(6),t];if(p==='30')return[day(29),t];if(p==='month')return[t.slice(0,7)+'-01',t];if(p==='year')return[t.slice(0,4)+'-01-01',t];if(p==='custom')return[f||day(29),to||t];return['0000-00-00','9999-99-99']}
+function prange(p,f,to){const t=day(0);if(p==='today')return[t,t];if(p==='yesterday')return[day(1),day(1)];if(p==='day')return[f||t,f||t];if(p==='7')return[day(6),t];if(p==='30')return[day(29),t];if(p==='month')return[t.slice(0,7)+'-01',t];if(p==='year')return[t.slice(0,4)+'-01-01',t];if(p==='custom')return[f||day(29),to||t];return['0000-00-00','9999-99-99']}
 function setSP(p){SP=p;render()}
 function salesFlt(a,b,F){const tt=F.reduce((s,i)=>s+tot(i),0);
  return `<div class='chips'>${PL.map(p=>`<button class='${p[0]===SP?'on':''}' data-p='${p[0]}' onclick='setSP(this.dataset.p)'>${p[1]}</button>`).join('')}</div>`+(SP==='custom'?`<div class='row' style='margin-bottom:12px;max-width:380px'><input type='date' value='${a}' onchange='SF=this.value;render()'><input type='date' value='${b}' onchange='ST=this.value;render()'></div>`:'')+`<div class='mu' style='margin:-4px 0 12px'>${SP==='all'?'All invoices':a===b?a:a+' to '+b} \u00b7 ${F.length} invoice${F.length===1?'':'s'} \u00b7 ${fmt(tt)}</div>`}
+const XS={exp:{p:'today',f:'',t:''},pur:{p:'today',f:'',t:''}};
+const XPL=[['today','Today'],['yesterday','Yesterday'],['7','7 days'],['30','30 days'],['month','This month'],['year','This year'],['all','All time'],['day','Pick a day'],['custom','Custom range']];
+function setX(k,p){XS[k].p=p;render()}
+function setXF(k,w,v){XS[k][w]=v;render()}
+function xFlt(k,list,amt){const s=XS[k],[a,b]=prange(s.p,s.f,s.t),F=list.filter(x=>x.date>=a&&x.date<=b),tt=F.reduce((q,x)=>q+amt(x),0);
+ const inp=s.p==='day'?`<div style='margin-bottom:12px;max-width:200px'><input type='date' value='${a}' onchange='setXF("${k}","f",this.value)'></div>`:s.p==='custom'?`<div class='row' style='margin-bottom:12px;max-width:380px'><input type='date' value='${a}' onchange='setXF("${k}","f",this.value)'><input type='date' value='${b}' onchange='setXF("${k}","t",this.value)'></div>`:'';
+ return{F,html:`<div class='chips'>${XPL.map(p=>`<button class='${p[0]===s.p?'on':''}' onclick='setX("${k}","${p[0]}")'>${p[1]}</button>`).join('')}</div>${inp}<div class='mu' style='margin:-4px 0 12px'>${s.p==='all'?'All records':a===b?a:a+' to '+b} \u00b7 ${F.length} record${F.length===1?'':'s'} \u00b7 Total ${fmt(tt)}</div>`}}
 function askDel(msg,fn){modal('Delete',`<p style="font-size:15px">${msg}</p>`,()=>{fn()},'Delete','Cancel');$('ok').style.cssText='background:#ef4444;color:#fff'}
 function editPur(id){const p=S.pur.find(x=>x.id===id);if(p)purModal(p)}
 function delPur(id){const p=S.pur.find(x=>x.id===id);if(!p)return;askDel('Delete the purchase from <b>'+esc(p.sup)+'</b> ('+fmt(p.amt!==undefined?p.amt:p.qty*p.cost)+')? This cannot be undone.',()=>{S.pur=S.pur.filter(x=>x.id!==id);save();render()})}
@@ -373,7 +380,8 @@ function pkInit(id,m){$(id).dataset.m=m;pkDraw(id)}
 function pkTog(id){const l=$(id+'_l');if(S.items.length)l.style.display=l.style.display==='none'?'block':'none'}
 function pkSet(id,v){$(id).value=v;$(id+'_l').style.display='none';pkDraw(id)}
 function pur(){
- return head('Purchases',`<button class="p" onclick="addPur()">+ Add Purchase</button>`)+`<div class="card tw"><table><tr><th>Date</th><th>Supplier</th><th>Category</th><th class="r">Amount</th><th></th></tr>${[...S.pur].reverse().map(p=>`<tr><td>${p.date}</td><td>${esc(p.sup)}</td><td>${p.parts&&p.parts.length>1?p.parts.map(x=>esc(x.cat)+' '+fmt(x.amt)).join(' \u00b7 '):esc(p.cat||(it$(p.item)||{}).cat||'\u2014')}</td><td class="r">${fmt(p.amt!==undefined?p.amt:p.qty*p.cost)}</td><td class="r"><button class="s ic" title="Edit" onclick="editPur('${p.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delPur('${p.id}')">${TRASH}</button></td></tr>`).join('')}</table></div>`;
+ const X=xFlt('pur',S.pur,p=>p.amt!==undefined?p.amt:(p.qty||0)*(p.cost||0));
+ return head('Purchases',`<button class="p" onclick="addPur()">+ Add Purchase</button>`)+X.html+`<div class="card tw"><table><tr><th>Date</th><th>Supplier</th><th>Category</th><th class="r">Amount</th><th></th></tr>${X.F.slice().reverse().map(p=>`<tr><td>${p.date}</td><td>${esc(p.sup)}</td><td>${p.parts&&p.parts.length>1?p.parts.map(x=>esc(x.cat)+' '+fmt(x.amt)).join(' \u00b7 '):esc(p.cat||(it$(p.item)||{}).cat||'\u2014')}</td><td class="r">${fmt(p.amt!==undefined?p.amt:p.qty*p.cost)}</td><td class="r"><button class="s ic" title="Edit" onclick="editPur('${p.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delPur('${p.id}')">${TRASH}</button></td></tr>`).join('')}</table></div>`;
 }
 function addPur(){purModal()}
 let PR=[];
@@ -385,12 +393,12 @@ function prAdd(){PR.push({cat:cats()[0]||'',amt:0});purRows()}
 function prDel(k){if(PR.length<2)return;PR.splice(k,1);purRows()}
 function purModal(p){
  PR=p?(p.parts&&p.parts.length?p.parts.map(x=>({...x})):[{cat:p.cat||(it$(p.item)||{}).cat||cats()[0]||'',amt:p.amt!==undefined?p.amt:(p.qty||0)*(p.cost||0)}]):[{cat:cats()[0]||'',amt:0}];
- modal(p?'Edit purchase':'Add purchase',`<label>Supplier</label><input id="su" value="${esc(p&&p.sup!=='\u2014'?p.sup:'')}" placeholder="Supplier name"><label>Categories and amounts (add more than one category if needed)</label><div id="prs"></div><button class="s" onclick="prAdd()">+ Add another category</button><div class="trw" style="margin-top:12px"><span>Total amount</span><b id="ptot" style="font-size:20px"></b></div>${p?`<label>Date</label><input id="pd2" type="date" value="${p.date}">`:''}<div id="pe" style="color:var(--er);margin-top:10px"></div>`,()=>{
+ modal(p?'Edit purchase':'Add purchase',`<label>Supplier</label><input id="su" value="${esc(p&&p.sup!=='\u2014'?p.sup:'')}" placeholder="Supplier name"><label>Categories and amounts (add more than one category if needed)</label><div id="prs"></div><button class="s" onclick="prAdd()">+ Add another category</button><div class="trw" style="margin-top:12px"><span>Total amount</span><b id="ptot" style="font-size:20px"></b></div><label>Date</label><input id="pd2" type="date" value="${p?p.date:day(0)}"><div id="pe" style="color:var(--er);margin-top:10px"></div>`,()=>{
   const m={};PR.forEach(r=>{if(r.cat&&r.cat!=='__new'&&r.amt>0)m[r.cat]=(m[r.cat]||0)+r.amt});
   const parts=Object.keys(m).map(c=>({cat:c,amt:Math.round(m[c]*100)/100}));
   if(!parts.length){$('pe').textContent='Choose a category and enter an amount.';return false}
   const o={sup:$('su').value.trim()||'\u2014',cat:parts.map(x=>x.cat).join(', '),amt:Math.round(parts.reduce((s,x)=>s+x.amt,0)*100)/100,parts};
-  if(p){o.date=$('pd2').value||p.date;Object.assign(p,o)}else S.pur.push({id:uid(),date:day(0),...o});
+  o.date=$('pd2').value||(p?p.date:day(0));if(p)Object.assign(p,o);else S.pur.push({id:uid(),...o});
   save();render()},p?'Update Purchase':'Save Purchase');
  purRows()}
 function cust(){
@@ -400,10 +408,11 @@ function addCust(){
  modal('Add customer',`<label>Name</label><input id="n"><label>Phone (WhatsApp number)</label><input id="p" type="tel" placeholder="98470 11122">`,()=>{if(!$('n').value.trim())return false;S.cust.push({id:uid(),name:$('n').value.trim(),phone:$('p').value||'—'});save();render()});
 }
 function exp(){
- return head('Expenses',`<button class="p" onclick="addExp()">+ Add Expense</button>`)+`<div class="card tw"><table><tr><th>Date</th><th>Details</th><th class="r">Amount</th><th></th></tr>${[...S.exp].reverse().map(e=>`<tr><td>${e.date}</td><td>${esc(e.title)}</td><td class="r">${fmt(e.amt)}</td><td class="r"><button class="s ic" title="Edit" onclick="editExp('${e.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delExp('${e.id}')">${TRASH}</button></td></tr>`).join('')}</table></div>`;
+ const X=xFlt('exp',S.exp,e=>e.amt);
+ return head('Expenses',`<button class="p" onclick="addExp()">+ Add Expense</button>`)+X.html+`<div class="card tw"><table><tr><th>Date</th><th>Details</th><th class="r">Amount</th><th></th></tr>${X.F.slice().reverse().map(e=>`<tr><td>${e.date}</td><td>${esc(e.title)}</td><td class="r">${fmt(e.amt)}</td><td class="r"><button class="s ic" title="Edit" onclick="editExp('${e.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delExp('${e.id}')">${TRASH}</button></td></tr>`).join('')}</table></div>`;
 }
 function addExp(){
- modal('Add expense',`<label>Details</label><input id="t" placeholder="Rent, salary, packaging…"><label>Amount ₹</label><input id="a" type="number">`,()=>{if(!$('t').value||!+$('a').value)return false;S.exp.push({id:uid(),date:day(0),title:$('t').value,amt:+$('a').value});save();render()});
+ modal('Add expense',`<label>Details</label><input id="t" placeholder="Rent, salary, packaging…"><label>Amount ₹</label><input id="a" type="number" min="0" step="any"><label>Date</label><input id="d" type="date" value="${day(0)}">`,()=>{if(!$('t').value.trim()||!(+$('a').value>0))return false;S.exp.push({id:uid(),date:$('d').value||day(0),title:$('t').value.trim(),amt:+$('a').value});save();render()});
 }
 function rep(){
  const rev=S.inv.reduce((a,i)=>a+sub(i),0),gst=S.inv.reduce((a,i)=>a+tot(i)-sub(i),0),cogs=S.inv.reduce((a,i)=>a+i.lines.reduce((b,l)=>b+l.qty*l.cost,0),0),ex=S.exp.reduce((a,e)=>a+e.amt,0),gp=rev-cogs,np=gp-ex;
