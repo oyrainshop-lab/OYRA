@@ -8,7 +8,7 @@ window.FIREBASE_CONFIG={apiKey:'AIzaSyD0CFuVw_aNfA4fMkgsGsmibpqLjCQvO74',authDom
 window.OWNER_EMAIL='oyra.inshop@gmail.com';
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#050505"><link rel="icon" href="icon.svg">
 <title>OYRA Books – Accounting &amp; Billing</title>
 <style>
@@ -101,11 +101,11 @@ textarea{width:100%;font:inherit;padding:8px 10px;border-radius:8px;border:1px s
 #L{position:fixed;inset:0;z-index:20;background:linear-gradient(135deg,#000,#1a1406);display:flex;align-items:center;justify-content:center;color:#f5efe0;padding:16px;text-align:center}.lb .logo,.lb .tag{color:#e8c55a}.lb{background:rgba(232,197,90,.06);border:1px solid rgba(232,197,90,.35);border-radius:16px;padding:32px 28px;max-width:360px}.lb .logo{font-size:34px}.lb p{color:#cdbf94;margin:14px 0}.lb button.p{background:linear-gradient(135deg,#b8901f,#e8c55a);color:#111}.lb button{width:100%;margin-top:8px}
 @media print{:root,:root[data-theme]{--bg:#fff;--card:#fff;--tx:#111;--mu:#555;--bd:#ddd;--sh:none}html,body,#app{height:auto}body{background:#fff;color:#111}main{overflow:visible;padding:0}aside,button,.chips,input,.mf{display:none!important}.card{box-shadow:none}body.mo main{display:none}body.mo #M{display:block!important;position:static;background:#fff}.mb{max-height:none;box-shadow:none}.mc{overflow:visible}}
 #LP{display:none}
-.lrow{position:relative;width:80mm;height:15mm;overflow:hidden;background:#fff}
+.lrow{position:relative;width:80mm;height:14.9mm;overflow:hidden;background:#fff}
 .lbl{position:absolute;top:0;width:25mm;height:15mm;overflow:hidden;color:#000;font-family:Arial,'Segoe UI',sans-serif}
-.ln{position:absolute;left:.8mm;right:.8mm;top:.5mm;height:3.2mm;line-height:3.2mm;font-size:6.5pt;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lb{position:absolute;top:4mm;height:7mm}
-.lp2{position:absolute;left:0;right:0;top:11.4mm;height:3.2mm;line-height:3.2mm;font-size:7pt;font-weight:700;text-align:center;white-space:nowrap}
+.ln{position:absolute;left:.8mm;right:.8mm;top:.3mm;height:2.7mm;line-height:2.7mm;font-size:6.5pt;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lbar{position:absolute;top:3.1mm;height:8.6mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.lp2{position:absolute;left:0;right:0;top:11.8mm;height:2.8mm;line-height:2.8mm;font-size:7pt;font-weight:700;text-align:center;white-space:nowrap}
 @media print{html,body{margin:0!important;padding:0!important}body.lp #app,body.lp #M,body.lp #PP,body.lp #L{display:none!important}body.lp #LP{display:block}body.lp{background:#fff!important}.lrow{break-after:page;page-break-after:always}.lrow:last-child{break-after:auto;page-break-after:auto}}
 </style></head>
 <body>
@@ -248,7 +248,7 @@ function thanks(i,b){
  $('PP').innerHTML=`<div class="pp"><div style="font-size:64px;line-height:1.1">\u2705</div><h1 style="font-size:26px;margin:8px 0 4px">Thank You, Order Confirmed</h1><p class="mu" style="margin:0 0 16px">Your payment has been recorded</p>
 <div class="card" style="text-align:left"><div class="trw"><span>Order</span><b>${esc(i.no)}</b></div><div class="trw"><span>Status</span><span class="b paid">PAID</span></div><div class="trw"><span>Paid via</span><b>UPI</b></div><div class="trw"><span>Amount paid</span><b>${fmt(b)}</b></div><div class="trw"><span>Date and time</span><b>${fmtDT(i.paidAt)}</b></div><div style="border-top:1px solid var(--bd);margin-top:8px;padding-top:6px">${ppLines(i)}</div></div>
 <button class="p" style="width:100%;margin-top:16px;padding:14px" onclick="waSend('${i.id}')">Send receipt on WhatsApp</button><button style="width:100%;margin-top:10px" onclick="ppClose()">Done</button></div>`}
-function settings(){const c=getCfg();return head('Settings','')+`<div class="card"><h3 style="margin:0 0 4px">UPI payment</h3><p class="mu" style="margin:0 0 6px">This UPI ID is shown to customers on the payment page, with a QR code.</p><label>Your UPI ID</label><input id="cu1" value="${esc(c.upi||'')}" placeholder="name@bank"><label>Name shown to customer</label><input id="cn1" value="${esc(c.name||'OYRA')}"><div id="ce" style="color:var(--er);margin-top:8px"></div><div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="p" onclick="saveCfg()">Save</button><button onclick="qrPreview()">Preview QR</button></div></div>`}
+function settings(){const c=getCfg();return head('Settings','')+`<div class="card"><h3 style="margin:0 0 4px">Label printer</h3><p class="mu" style="margin:0 0 8px">Zenpert 4T520, 3 labels across. The test label is SNAKE BRACELET, 890123, Rs.300 and is not saved to your items.</p><button class="p" onclick="labelUI('test')">Print test label</button></div><div class="card"><h3 style="margin:0 0 4px">UPI payment</h3><p class="mu" style="margin:0 0 6px">This UPI ID is shown to customers on the payment page, with a QR code.</p><label>Your UPI ID</label><input id="cu1" value="${esc(c.upi||'')}" placeholder="name@bank"><label>Name shown to customer</label><input id="cn1" value="${esc(c.name||'OYRA')}"><div id="ce" style="color:var(--er);margin-top:8px"></div><div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="p" onclick="saveCfg()">Save</button><button onclick="qrPreview()">Preview QR</button></div></div>`}
 function saveCfg(){const u=$('cu1').value.trim(),n=$('cn1').value.trim();if(!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(u)){$('ce').textContent='Enter a valid UPI ID, like name@bank';return}
  const c=S.cfg.find(x=>x.id==='main');if(c){c.upi=u;c.name=n||'OYRA'}else S.cfg.push({id:'main',upi:u,name:n||'OYRA'});save();render();alert('Saved.')}
 function qrPreview(){const u=$('cu1').value.trim(),n=$('cn1').value.trim()||'OYRA';if(!u){$('ce').textContent='Type your UPI ID first.';return}
@@ -273,29 +273,32 @@ function labelCanvas(x,size,showPrice){
  const r=bc.height>bh?bh/bc.height:1,dw=bc.width*r,dh=bc.height*r;
  g.drawImage(bc,Math.round((W-dw)/2),Math.round(y+(bh-dh)/2),dw,dh);return c}
 function labelUI(id){LB.id=id;labelModal()}
-function mkCode(id){const x=it$(id);if(!x)return;let mx=0;S.items.forEach(i=>{const m=/^OYR-(\d+)$/.exec(i.code||'');if(m)mx=Math.max(mx,+m[1])});x.code='OYR-'+String(mx+1).padStart(4,'0');save();render();labelModal()}
-const LSD={copies:3,gap:2,shift:0,dpi:203,rs:false};
+function nextCode(){let mx=890122;S.items.forEach(i=>{if(/^89\d{4}$/.test(i.code||''))mx=Math.max(mx,+i.code)});return String(mx+1)}
+const TEST={id:'test',name:'SNAKE BRACELET',code:'890123',price:300};
+const lit=id=>id==='test'?TEST:it$(id);
+function mkCode(id){const x=it$(id);if(!x)return;x.code=nextCode();save();render();labelModal()}
+const LSD={copies:3,gap:2,shift:0,dpi:203,rs:true};
 function LS_(){let s={};try{s=JSON.parse(localStorage.getItem('oyra_lbl'))||{}}catch(e){}return Object.assign({},LSD,s)}
 function lsSet(k,v){const s=LS_();s[k]=v;try{localStorage.setItem('oyra_lbl',JSON.stringify(s))}catch(e){}}
 function lblBars(code,dpi){
  if(typeof JsBarcode==='undefined')return null;
  const s=document.createElementNS('http://www.w3.org/2000/svg','svg');
- try{JsBarcode(s,code,{format:'CODE128',width:1,height:50,displayValue:false,margin:0})}catch(e){return null}
+ try{JsBarcode(s,code,{format:'CODE128',width:1.5,height:30,displayValue:true,fontSize:10,textMargin:0,margin:0})}catch(e){return null}
  const W=parseFloat(s.getAttribute('width'))||0;if(!W)return null;
- const dot=25.4/dpi,d=Math.max(1,Math.floor(24.4/((W+20)*dot)));let w=W*d*dot,warn='';
+ const H=parseFloat(s.getAttribute('height'))||40,M=W/1.5,dot=25.4/dpi,d=Math.max(1,Math.floor(24.4/((M+20)*dot)));let w=M*d*dot,warn='';
  if(w>24.4){w=24.4;warn='This code is too long for a 25 mm label. Use a shorter code.'}
- else if(d===1)warn='Thin bars. A shorter numeric code (like 6 digits) prints bolder bars that scan better.';
- s.setAttribute('viewBox','0 0 '+W+' 50');s.removeAttribute('width');s.removeAttribute('height');s.setAttribute('preserveAspectRatio','none');s.setAttribute('shape-rendering','crispEdges');s.setAttribute('style','width:100%;height:100%;display:block');
+ else if(d===1)warn='Thin bars. A 6-digit number scans better.';
+ s.setAttribute('viewBox','0 0 '+W+' '+H);s.removeAttribute('width');s.removeAttribute('height');s.setAttribute('preserveAspectRatio','none');s.setAttribute('shape-rendering','crispEdges');s.setAttribute('style','width:100%;height:100%;display:block');
  return{svg:s.outerHTML,w,d,warn}}
 function labelOne(x,s,left){
  const b=lblBars(x.code,s.dpi),pr=(s.rs?'Rs.':'\u20b9')+(+x.price).toLocaleString('en-IN');
- return `<div class="lbl" style="left:${left.toFixed(2)}mm"><div class="ln">${esc(x.name)}</div>${b?`<div class="lb" style="width:${b.w.toFixed(2)}mm;left:${((25-b.w)/2).toFixed(2)}mm">${b.svg}</div>`:''}<div class="lp2">${pr}</div></div>`}
+ return `<div class="lbl" style="left:${left.toFixed(2)}mm"><div class="ln">${esc(x.name)}</div>${b?`<div class="lbar" style="width:${b.w.toFixed(2)}mm;left:${((25-b.w)/2).toFixed(2)}mm">${b.svg}</div>`:''}<div class="lp2">${pr}</div></div>`}
 function labelRow(x,n,s){const g=s.gap,L=(80-(75+2*g))/2+s.shift;let h='<div class="lrow">';for(let i=0;i<n;i++)h+=labelOne(x,s,L+i*(25+g));return h+'</div>'}
-function labelPrev(){const x=it$(LB.id),v=$('lpv');if(!x||!v)return;const s=LS_(),b=lblBars(x.code,s.dpi),rows=Math.ceil(s.copies/3);
+function labelPrev(){const x=lit(LB.id),v=$('lpv');if(!x||!v)return;const s=LS_(),b=lblBars(x.code,s.dpi),rows=Math.ceil(s.copies/3);
  v.innerHTML='<div style="zoom:1.4;width:80mm">'+labelRow(x,Math.min(3,s.copies),s)+'</div>';
  $('lpn').textContent=s.copies+' label'+(s.copies>1?'s':'')+' = '+rows+' row'+(rows>1?'s':'')+(s.copies%3?' (the last row has '+(s.copies%3)+')':'')+'.'+(b?' Bar width: '+b.d+' dot'+(b.d>1?'s':'')+' ('+(b.d*25.4/s.dpi).toFixed(2)+' mm). '+b.warn:' The barcode tool could not load. Check the internet.')}
 function printRoll(){
- const x=it$(LB.id);if(!x||!x.code)return;const s=LS_();
+ const x=lit(LB.id);if(!x||!x.code)return;const s=LS_();
  if(!lblBars(x.code,s.dpi)){alert('The barcode tool could not load. Check the internet and try again.');return}
  const rows=Math.ceil(s.copies/3);let h='';for(let r=0;r<rows;r++)h+=labelRow(x,Math.min(3,s.copies-r*3),s);
  $('LP').innerHTML=h;
@@ -303,23 +306,24 @@ function printRoll(){
  let fin=false;const done=()=>{if(fin)return;fin=true;document.body.classList.remove('lp');st.remove();$('LP').innerHTML='';removeEventListener('afterprint',done)};
  addEventListener('afterprint',done);setTimeout(done,90000);setTimeout(()=>window.print(),80)}
 function labelModal(){
- const x=it$(LB.id);if(!x)return;
+ const x=lit(LB.id);if(!x)return;
+ if(!x.code&&O()){x.code=nextCode();save();render()}
  if(!x.code){modal('Barcode label','<p>This item has no product code yet. The barcode is made from the code.</p>'+(O()?`<button class="p" onclick="mkCode('${x.id}')">Create a code now</button>`:'<p class="mu">Ask the owner to add a code for this item.</p>'),()=>{},'OK');return}
  const s=LS_();
  modal('Barcode label',`<p style="margin:0 0 8px"><b>${esc(x.name)}</b> \u00b7 ${esc(x.code)} \u00b7 ${fmt(x.price)}</p>
 <h3 style="margin:8px 0 2px">\ud83d\udda8 Print on label roll (3 across)</h3><p class="mu" style="font-size:12px;margin:0 0 8px">TVS Zenpert 4T520 \u00b7 labels 25 \u00d7 15 mm \u00b7 roll 80 \u00d7 15 mm</p>
 <div id="lpv" style="background:#fff;border:1px solid var(--bd);border-radius:6px;overflow:auto;padding:4px"></div>
-<div class="row" style="margin-top:10px"><div><label>Copies (number of labels)</label><input type="number" min="1" max="999" value="${s.copies}" oninput="lsSet('copies',Math.max(1,Math.min(999,Math.round(+this.value)||1)));labelPrev()"></div><div><label>Gap between labels (mm)</label><input type="number" step="0.1" min="0" max="5" value="${s.gap}" oninput="lsSet('gap',+this.value||0);labelPrev()"></div></div>
+<h3 style="margin:14px 0 0">Print settings</h3><div class="row"><div><label>Copies (number of labels)</label><input type="number" min="1" max="999" value="${s.copies}" oninput="lsSet('copies',Math.max(1,Math.min(999,Math.round(+this.value)||1)));labelPrev()"></div><div><label>Gap between labels (mm)</label><input type="number" step="0.1" min="0" max="5" value="${s.gap}" oninput="lsSet('gap',+this.value||0);labelPrev()"></div></div>
 <div class="row"><div><label>Left shift (mm)</label><input type="number" step="0.1" value="${s.shift}" oninput="lsSet('shift',+this.value||0);labelPrev()"></div><div><label>Printer resolution</label><select onchange="lsSet('dpi',+this.value);labelPrev()"><option value="203"${s.dpi===203?' selected':''}>203 dpi</option><option value="300"${s.dpi===300?' selected':''}>300 dpi</option></select></div></div>
 <label style="display:flex;gap:6px;align-items:center;color:var(--tx);margin-top:8px"><input type="checkbox" style="width:auto"${s.rs?' checked':''} onchange="lsSet('rs',this.checked);labelPrev()"> Write Rs. instead of \u20b9</label>
 <p class="mu" id="lpn" style="font-size:12px;margin:8px 0"></p>
 <button class="p" style="width:100%" onclick="printRoll()">\ud83d\udda8 Print labels</button>
-<p class="mu" style="font-size:12px;margin-top:8px">In the print window choose the TVS Zenpert 4T520, paper size 80 \u00d7 15 mm (set it as a custom size in the printer driver), margins None, scale 100%.</p>
+<p class="mu" style="font-size:12px;margin-top:8px">In the print window choose the TVS Zenpert 4T520, paper size 80 \u00d7 15 mm (set it as a custom size in the printer driver), margins None, scale 100%, headers and footers off.</p>
 <hr style="border:0;border-top:1px solid var(--bd);margin:16px 0">
 <h3 style="margin:6px 0">\ud83d\udcf1 For a Bluetooth printer app</h3><div style="text-align:center"><canvas id="lbc" style="max-width:100%;background:#fff;border:1px solid var(--bd);border-radius:6px"></canvas></div><div class="row" style="margin-top:10px"><div><label>Label size (mm)</label><select id="lbs" onchange="LB.size=this.value;labelDraw()">${Object.keys(LSZ).map(k=>`<option value="${k}"${k===LB.size?' selected':''}>${k.replace('x',' \u00d7 ')}</option>`).join('')}</select></div><div style="display:flex;align-items:flex-end"><label style="display:flex;gap:6px;align-items:center;color:var(--tx);margin:0 0 9px"><input type="checkbox" style="width:auto"${LB.price?' checked':''} onchange="LB.price=this.checked;labelDraw()"> Show price</label></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="p" onclick="labelShare()">\ud83d\udce4 Share to printer app</button><button onclick="labelSave()">\ud83d\udcbe Save image</button></div><p class="mu" id="lbm" style="font-size:12px;margin-top:10px">Open your label printer app and choose this image, or pick the app from the Share menu.</p>`,()=>{},'Done');
  labelPrev();labelDraw()}
-function labelDraw(){const x=it$(LB.id),c=labelCanvas(x,LB.size,LB.price),v=$('lbc');if(!v)return;if(!c){v.width=300;v.height=60;const g=v.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,300,60);g.fillStyle='#c00';g.font='14px Arial';g.fillText('Barcode could not load. Check internet.',10,34);return}v.width=c.width;v.height=c.height;v.getContext('2d').drawImage(c,0,0)}
-function labelFile(cb){const x=it$(LB.id),c=labelCanvas(x,LB.size,LB.price);if(!c){alert('The barcode tool could not load. Check the internet and try again.');return}c.toBlob(b=>cb(new File([b],'label-'+x.code+'.png',{type:'image/png'})),'image/png')}
+function labelDraw(){const x=lit(LB.id),c=labelCanvas(x,LB.size,LB.price),v=$('lbc');if(!v)return;if(!c){v.width=300;v.height=60;const g=v.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,300,60);g.fillStyle='#c00';g.font='14px Arial';g.fillText('Barcode could not load. Check internet.',10,34);return}v.width=c.width;v.height=c.height;v.getContext('2d').drawImage(c,0,0)}
+function labelFile(cb){const x=lit(LB.id),c=labelCanvas(x,LB.size,LB.price);if(!c){alert('The barcode tool could not load. Check the internet and try again.');return}c.toBlob(b=>cb(new File([b],'label-'+x.code+'.png',{type:'image/png'})),'image/png')}
 function labelSave(){labelFile(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();const m=$('lbm');if(m)m.textContent='Saved as '+f.name+'. Open it from your printer app.'})}
 function labelShare(){labelFile(f=>{if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'OYRA label'}).catch(()=>{});else{labelSave();alert('Sharing is not available on this device, so the image was saved instead.')}})}
 function waSend(id){
@@ -444,8 +448,10 @@ function itemForm(x){x=x||{};PH=x.photo||'';const c=x.cat||cats()[0]||'';return 
 function itemRead(sid){const n=$('n').value.trim(),c=$('c').value,co=$('co').value,pr=$('pr').value,cd=$('cd').value.trim();
  const m=!n?'Please enter the item name.':(cd&&S.items.some(x=>x.id!==sid&&(x.code||'').toLowerCase()===cd.toLowerCase()))?'This code is already used by another item.':(!c||c==='__new')?'Please choose a category.':co===''?'Please enter the cost price.':!(+pr>0)?'Please enter the selling price.':'';
  if(m){$('ie').textContent=m;return null}
- return{name:n,code:cd,cat:c,cost:+co,price:+pr,stock:+$('st').value||0,gst:0,photo:PH}}
-function autoCode(){let mx=0;S.items.forEach(x=>{const m=/^OYR-(\d+)$/.exec(x.code||'');if(m)mx=Math.max(mx,+m[1])});$('cd').value='OYR-'+String(mx+1).padStart(4,'0')}
+ const old=(S.items.find(x=>x.id===sid)||{}).code||'';
+ if(cd&&cd!==old&&!/^\d{6,}$/.test(cd)){$('ie').textContent='Product code must be a number with at least 6 digits.';return null}
+ return{name:n,code:cd||nextCode(),cat:c,cost:+co,price:+pr,stock:+$('st').value||0,gst:0,photo:PH}}
+function autoCode(){$('cd').value=nextCode()}
 function addItem(){modal('Add item',itemForm(),()=>{const v=itemRead();if(!v)return false;S.items.push({id:uid(),...v});cat='All';save();render()});phDraw()}
 function editItem(id){const x=it$(id);if(!x)return;modal('Edit item',itemForm(x),()=>{const v=itemRead(id);if(!v)return false;Object.assign(x,v);save();render()});phDraw()}
 function pkLine(x,m){return thumb(x,30)+' <span>'+x.name+(m==='sale'?' - '+fmt(x.price)+' · Stock '+x.stock:' - Stock '+x.stock)+'</span>'}
