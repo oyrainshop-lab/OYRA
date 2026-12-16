@@ -254,8 +254,8 @@ function saveCfg(){const u=$('cu1').value.trim(),n=$('cn1').value.trim();if(!/^[
 function qrPreview(){const u=$('cu1').value.trim(),n=$('cn1').value.trim()||'OYRA';if(!u){$('ce').textContent='Type your UPI ID first.';return}
  modal('QR preview','<div style="text-align:center"><div class="qrb" id="qpv"></div><p class="mu">Scan it with a UPI app to check the name that shows up.</p></div>',()=>{},'OK');
  mkQR($('qpv'),'upi://pay?pa='+encodeURIComponent(u)+'&pn='+encodeURIComponent(n)+'&cu=INR',200)}
-const LSZ={'50x30':[50,30],'40x30':[40,30],'60x40':[60,40],'40x60':[40,60]};
-let LB={id:'',size:'50x30',price:true};
+const LSZ={'25x15':[25,15],'50x30':[50,30],'40x30':[40,30],'60x40':[60,40],'40x60':[40,60]};
+let LB={id:'',size:'25x15',price:true};
 function labelCanvas(x,size,showPrice){
  const[m1,m2]=LSZ[size],W=m1*8,H=m2*8,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#000';g.textBaseline='top';
