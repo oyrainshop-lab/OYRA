@@ -103,9 +103,9 @@ textarea{width:100%;font:inherit;padding:8px 10px;border-radius:8px;border:1px s
 #LP{display:none}
 .lrow{position:relative;width:80mm;height:14.9mm;overflow:hidden;background:#fff}
 .lbl{position:absolute;top:0;width:25mm;height:15mm;overflow:hidden;color:#000;font-family:Arial,'Segoe UI',sans-serif}
-.ln{position:absolute;left:.8mm;right:.8mm;top:.3mm;height:2.7mm;line-height:2.7mm;font-size:6.5pt;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lbar{position:absolute;top:3.1mm;height:8.6mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.lp2{position:absolute;left:0;right:0;top:11.8mm;height:2.8mm;line-height:2.8mm;font-size:7pt;font-weight:700;text-align:center;white-space:nowrap}
+.ln{position:absolute;left:0;right:0;top:.3mm;height:2.6mm;line-height:2.6mm;font-size:7pt;font-weight:700;text-align:center}
+.lbar{position:absolute;top:5.9mm;height:8.8mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.lp2{position:absolute;left:0;right:0;top:2.9mm;height:2.8mm;line-height:2.8mm;font-size:7pt;font-weight:700;text-align:center;white-space:nowrap}
 @media print{html,body{margin:0!important;padding:0!important}body.lp #app,body.lp #M,body.lp #PP,body.lp #L{display:none!important}body.lp #LP{display:block}body.lp{background:#fff!important}.lrow{break-after:page;page-break-after:always}.lrow:last-child{break-after:auto;page-break-after:auto}}
 </style></head>
 <body>
@@ -260,12 +260,8 @@ function labelCanvas(x,size,showPrice){
  const[m1,m2]=LSZ[size],W=m1*8,H=m2*8,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#000';g.textBaseline='top';
  const pad=Math.round(W*.04);let y=pad;
- g.textAlign='left';g.font='bold '+Math.round(H*.12)+'px Arial,sans-serif';g.fillText('OYRA',pad,y);
- if(showPrice){g.textAlign='right';g.font='bold '+Math.round(H*.17)+'px Arial,sans-serif';g.fillText('\u20b9'+(+x.price).toLocaleString('en-IN'),W-pad,y-2)}
- y+=Math.round(H*.2);
- g.textAlign='left';g.font='bold '+Math.round(H*.11)+'px Arial,sans-serif';let nm=x.name;
- if(g.measureText(nm).width>W-2*pad){while(nm.length>3&&g.measureText(nm+'\u2026').width>W-2*pad)nm=nm.slice(0,-1);nm+='\u2026'}
- g.fillText(nm,pad,y);y+=Math.round(H*.15);
+ g.textAlign='center';g.font='bold '+Math.round(H*.13)+'px Arial,sans-serif';g.fillText('OYRA',W/2,y);y+=Math.round(H*.16);
+ if(showPrice){g.font='bold '+Math.round(H*.15)+'px Arial,sans-serif';g.fillText('\u20b9'+(+x.price).toLocaleString('en-IN'),W/2,y);y+=Math.round(H*.18)}
  if(typeof JsBarcode==='undefined')return null;
  const bw=W-2*pad,bh=H-y-pad,fs=Math.max(12,Math.round(H*.09)),bc=document.createElement('canvas');
  let ok=false;
@@ -292,7 +288,7 @@ function lblBars(code,dpi){
  return{svg:s.outerHTML,w,d,warn}}
 function labelOne(x,s,left){
  const b=lblBars(x.code,s.dpi),pr=(s.rs?'Rs.':'\u20b9')+(+x.price).toLocaleString('en-IN');
- return `<div class="lbl" style="left:${left.toFixed(2)}mm"><div class="ln">${esc(x.name)}</div>${b?`<div class="lbar" style="width:${b.w.toFixed(2)}mm;left:${((25-b.w)/2).toFixed(2)}mm">${b.svg}</div>`:''}<div class="lp2">${pr}</div></div>`}
+ return `<div class="lbl" style="left:${left.toFixed(2)}mm"><div class="ln">OYRA</div><div class="lp2">${pr}</div>${b?`<div class="lbar" style="width:${b.w.toFixed(2)}mm;left:${((25-b.w)/2).toFixed(2)}mm">${b.svg}</div>`:''}</div>`}
 function labelRow(x,n,s){const g=s.gap,L=(80-(75+2*g))/2+s.shift;let h='<div class="lrow">';for(let i=0;i<n;i++)h+=labelOne(x,s,L+i*(25+g));return h+'</div>'}
 function labelPrev(){const x=lit(LB.id),v=$('lpv');if(!x||!v)return;const s=LS_(),b=lblBars(x.code,s.dpi),rows=Math.ceil(s.copies/3);
  v.innerHTML='<div style="zoom:1.4;width:80mm">'+labelRow(x,Math.min(3,s.copies),s)+'</div>';
