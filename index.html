@@ -550,6 +550,11 @@ function invSave(){
  ML.forEach(l=>{const x=it$(l.id);if(x)x.stock-=l.qty});
  save();render();return inv}
 function invPay(){const r=invSave();if(!r)return;closeM();if(bal(r)<=0.005){alert('This invoice is already fully paid.');return}payPage(r.id)}
+let IPD='';
+function setIday(n){const e=$('idt'),d=$('idd');if(n!=null){const o=e.value;e.value=day(n);if(d&&(!d.value||d.value===o||d.value===IPD))d.value=e.value}
+ IPD=e.value;const v=e.value,t=day(0);
+ document.querySelectorAll('#idq button').forEach(x=>{x.style.outline=(v===day(+x.dataset.n))?'2px solid #facc15':'none'});
+ const l=$('idl');if(l)l.textContent=v?(v===t?'Invoice will be dated today: ':'Invoice will be dated: ')+new Date(v+'T00:00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):''}
 function invModal(i){
  EID=i?i.id:null;
  ML=i?i.lines.map(l=>({...l})):[];
@@ -558,7 +563,8 @@ function invModal(i){
  const up=mx?(i.upi||''):'',cs=mx?(i.cash||''):'',rc=mx?'':(r0||'');
  const full=i?(bal(i)<=0.005&&tot(i)>0):false,ro=i?!!i.round:true;
  const MS=[['cash','Cash'],['upi','UPI'],['mixed','Mixed (Cash+UPI)'],['card','Card']];
- modal(i?'Edit Sales Invoice '+i.no:'New Sales Invoice',`<div class="row"><div><label>Invoice Date</label><input id="idt" type="date" value="${i?i.date:t}"></div><div><label>Due Date</label><input id="idd" type="date" value="${i?(i.due||i.date):t}"></div></div>
+ modal(i?'Edit Sales Invoice '+i.no:'New Sales Invoice',`<label>Sale day (forgot to add? choose the day)</label><div id="idq" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px">${[0,1,2,3,4,5].map(n=>`<button class="s" data-n="${n}" onclick="setIday(${n})">${n?(n===1?'Yesterday':n+' days ago'):'Today'}</button>`).join('')}</div><div id="idl" class="mu" style="margin-bottom:6px"></div>
+<div class="row"><div><label>Invoice Date (or pick any other day)</label><input id="idt" type="date" value="${i?i.date:t}" max="${t}" oninput="setIday()"></div><div><label>Due Date</label><input id="idd" type="date" value="${i?(i.due||i.date):t}"></div></div>
 <div class="row"><div><label>Customer</label><select id="icu">${S.cust.map(c=>`<option value="${c.id}"${c.id===cu?' selected':''}>${esc(c.name)}</option>`).join('')}</select></div><div><label>Payment Status</label><select id="ips" onchange="onStatus()"><option value="paid"${full?' selected':''}>Paid</option><option value="pending"${full?'':' selected'}>Pending</option></select></div></div>
 <label>Items</label><div id="rows"></div><div style="position:relative"><input id="isr" placeholder="Search item by name or code..." autocomplete="off" oninput="isr()" onfocus="isr()" onkeydown="if(event.key==='Enter'){event.preventDefault();isEnter()}" onblur="setTimeout(function(){var l=$('isl');if(l)l.style.display='none'},200)"><div id="isl" class="pl" style="display:none;position:absolute;left:0;right:0;z-index:5"></div></div><button class="s" onclick="addMore()" style="margin-top:6px">+ Add another item</button>
 <div class="iv2"><div>
@@ -578,7 +584,7 @@ function invModal(i){
 <div id="tpf" style="display:none;text-align:right"><span class="b paid">Paid in Full</span></div>
 </div></div><div id="iee" style="color:var(--er);margin-top:10px"></div>`,()=>invSave()?undefined:false,i?'Update Invoice':'Save Invoice','Cancel');
  document.querySelector('#M .mb').style.width='min(880px,100%)';
- showPay();drawRows();recalc();
+ showPay();drawRows();recalc();IPD=$('idd')?$('idd').value:'';setIday();
 }
 function modal(t,b,ok,txt,cx){
  $('M').innerHTML=`<div class="mb"><div class="mh"><b>${t}</b><button class="s" onclick="closeM()">✕</button></div><div class="mc">${b}</div><div class="mf"><button onclick="closeM()">${cx||'Close'}</button><button class="p" id="ok">${txt||'Save'}</button></div></div>`;
