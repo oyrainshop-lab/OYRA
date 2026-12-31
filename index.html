@@ -118,6 +118,7 @@ textarea{width:100%;font:inherit;padding:8px 10px;border-radius:8px;border:1px s
 .rp-st{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}.rp-st.p{background:#e3f4e6;color:#1d7a36}.rp-st.d{background:#fdf0d9;color:#a86a06}
 .rp-rk{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:#e8c55a;color:#2a210a;font-size:11px;font-weight:700;margin-right:6px}
 .rp-f{margin:18px -22px 0;padding:12px 22px;background:#faf5e4;color:#8a7a45;font-size:11px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid #eadfb4}
+@media print{.ipv{display:none!important}}
 </style></head>
 <body>
 <div id="L"><div class="lb"><div class="logo">OYRA</div><div class="tag">BOOKS · BILLING</div><p id="lm">Loading…</p><button class="p" id="lg" onclick="window.FB&&FB.login()" style="display:none">Continue with Google</button><button id="lo" onclick="FB.logout()" style="display:none">Use a different account</button></div></div>
@@ -195,12 +196,12 @@ function renCat(o){catPrompt(n=>{if(!n||n===o)return openCats();
 function delCat(c){const n=S.items.filter(x=>x.cat===c).length;
  if(n){alert('Cannot delete "'+c+'": '+n+' item(s) use it. Rename it, or move or delete those items first.');return}
  if(!confirm('Delete category "'+c+'"?'))return;S.cat=S.cat.filter(x=>x.name!==c);if(cat===c)cat='All';save();openCats()}
-const SHOWK={sales:'showSales',gp:'showGrossProfit',ex:'showExpenses',due:'showToReceive',sv:'showStockValue',cash:'showCash',upi:'showUpi'};
+const SHOWK={sales:'showSales',gp:'showGrossProfit',ex:'showExpenses',due:'showToReceive',sv:'showStockValue',cash:'showCash',upi:'showUpi',pm:'showProfitMargin',ip:'showInvProfit'};
 function shown(k){let v=null;try{v=localStorage.getItem(SHOWK[k])}catch(e){}return v===null?k!=='sv':v==='1'}
 function togM(k){try{localStorage.setItem(SHOWK[k],shown(k)?'0':'1')}catch(e){}render()}
 function mcard(k,l,v,st){const s=shown(k);return `<div class='card'><div class='k'>${l} <button class='s' onclick='togM("${k}")' style='float:right;padding:1px 8px'>${s?'\ud83d\ude48 Hide':'\ud83d\udc41\ufe0f Show'}</button></div><div class='v' ${st||''}>${s?fmt(v):'\u20b9 \u2022\u2022\u2022\u2022\u2022'}</div></div>`}
 function mlabel(i){return i.method==='mixed'?'UPI '+fmt(i.upi||0)+' + Cash '+fmt(i.cash||0):({cash:'Cash',upi:'UPI',card:'Card',bank:'Bank Transfer'}[i.method]||'')}
-function viewSum(i){const c=ci(i),b=bal(i);return `<p class="r">Subtotal ${fmt(c.sub)}${c.disc?`<br>Discount \u2212${fmt(c.disc)}`:''}${c.cg||c.sg?`<br>CGST ${fmt(c.cg)}<br>SGST ${fmt(c.sg)}`:''}${Math.abs(c.ro)>.004?`<br>Round off ${fmt(c.ro)}`:''}<br><b style="font-size:18px">Total ${fmt(c.total)}</b><br>Received ${fmt(rec(i))}${i.method?' ('+mlabel(i)+')':''}<br>Balance due ${fmt(b)}</p><p class="mu">Status: ${stTxt(i).toUpperCase()}${i.paidAt?' \u00b7 Paid on '+fmtDT(i.paidAt):''}${i.upiRef?' \u00b7 Ref: '+esc(i.upiRef):''}<br>${esc(i.notes==null?'Thank you for shopping with OYRA':i.notes)}</p>`}
+function viewSum(i){const c=ci(i),b=bal(i);return `<p class="r">Subtotal ${fmt(c.sub)}${c.disc?`<br>Discount \u2212${fmt(c.disc)}`:''}${c.cg||c.sg?`<br>CGST ${fmt(c.cg)}<br>SGST ${fmt(c.sg)}`:''}${Math.abs(c.ro)>.004?`<br>Round off ${fmt(c.ro)}`:''}<br><b style="font-size:18px">Total ${fmt(c.total)}</b><br>Received ${fmt(rec(i))}${i.method?' ('+mlabel(i)+')':''}<br>Balance due ${fmt(b)}</p><p class="mu">Status: ${stTxt(i).toUpperCase()}${i.paidAt?' \u00b7 Paid on '+fmtDT(i.paidAt):''}${i.upiRef?' \u00b7 Ref: '+esc(i.upiRef):''}<br>${esc(i.notes==null?'Thank you for shopping with OYRA':i.notes)}</p>${O()?ivProfit(i):''}`}
 function editInv(id){const i=S.inv.find(x=>x.id===id);if(i)invModal(i)}
 function delInv(id){const i=S.inv.find(x=>x.id===id);if(!i)return;
  modal('Delete invoice',`<p style="font-size:15px">Delete <b>${esc(i.no)}</b>? This cannot be undone.</p>`,()=>{i.lines.forEach(l=>{const x=it$(l.id);if(x)x.stock+=l.qty});S.inv=S.inv.filter(x=>x.id!==id);save();render()},'Delete','Cancel');
@@ -226,7 +227,7 @@ function delCust(id){const c=S.cust.find(x=>x.id===id);if(!c)return;const n=S.in
  if(n){alert('Cannot delete '+c.name+': it has '+n+' invoice'+(n===1?'':'s')+'. You can rename the customer instead.');return}
  askDel('Delete customer <b>'+esc(c.name)+'</b>? This cannot be undone.',()=>{S.cust=S.cust.filter(x=>x.id!==id);save();render()})}
 function editExp(id){const e=S.exp.find(x=>x.id===id);if(!e)return;
- modal('Edit expense',`<label>Details</label><input id="t" value="${esc(e.title)}"><label>Amount ₹</label><input id="a" type="number" min="0" step="any" value="${e.amt}"><label>Date</label><input id="d" type="date" value="${e.date}">`,()=>{if(!$('t').value.trim()||!(+$('a').value>0))return false;Object.assign(e,{title:$('t').value.trim(),amt:+$('a').value,date:$('d').value||e.date});save();render()},'Update Expense')}
+ modal('Edit expense',`<label>Details</label><input id="t" value="${esc(e.title)}"><label>Amount ₹</label><input id="a" type="number" min="0" step="any" value="${e.amt}"><label>Date</label><input id="d" type="date" value="${e.date}">${srcSel('esrc',e.src)}`,()=>{if(!$('t').value.trim()||!(+$('a').value>0))return false;Object.assign(e,{title:$('t').value.trim(),amt:+$('a').value,date:$('d').value||e.date,src:$('esrc').value});save();render()},'Update Expense')}
 function delExp(id){const e=S.exp.find(x=>x.id===id);if(!e)return;askDel('Delete the expense <b>'+esc(e.title)+'</b> ('+fmt(e.amt)+')? This cannot be undone.',()=>{S.exp=S.exp.filter(x=>x.id!==id);save();render()})}
 const fmtDT=s=>{const d=new Date(s);return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})};
 const codeOf=l=>{const x=it$(l.id);return x&&x.code?'<br><span class="mu" style="font-size:11px">Code: '+esc(x.code)+'</span>':''};
@@ -359,12 +360,12 @@ const sub=i=>{const c=ci(i);return c.sub-c.disc};
 const cn=id=>(S.cust.find(c=>c.id===id)||{name:'—'}).name;
 const it$=id=>S.items.find(x=>x.id===id);
 let tab='dash',cat='All';
-const TABS=[['dash','▦','Dashboard'],['sales','🧾','Sales Invoices'],['items','📦','Items & Stock'],['pur','🛒','Purchases'],['cust','👥','Customers'],['exp','💸','Expenses'],['rep','📊','Reports'],['staff','👤','Staff'],['settings','⚙️','Settings']];
+const TABS=[['dash','▦','Dashboard'],['sales','🧾','Sales Invoices'],['items','📦','Items & Stock'],['pur','🛒','Purchases'],['cust','👥','Customers'],['exp','💸','Expenses'],['cashc','🏧','Cash Counter'],['rep','📊','Reports'],['staff','👤','Staff'],['settings','⚙️','Settings']];
 function go(t){tab=t;render()}
 function render(){if(!ROLE)return;
  $('nav').innerHTML=TABS.filter(t=>O()||['dash','sales','items','cust'].includes(t[0])).map(t=>`<a class="${t[0]===tab?'on':''}" onclick="go('${t[0]}')">${t[1]} <span>${t[2]}</span></a>`).join('');
  {const on=document.querySelector('#nav a.on');if(on&&innerWidth<=760&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'})}
- $('v').innerHTML=({dash,sales,items,pur,cust,exp,rep,staff,settings})[tab]();
+ $('v').innerHTML=({dash,sales,items,pur,cust,exp,cashc,rep,staff,settings})[tab]();
 }
 const head=(t,btn)=>`<div class="top"><h1>${t}</h1><div><button onclick="window.print()">⬇ PDF</button> ${btn||''}</div></div>`;
 const mon=d=>d.slice(0,7)===day(0).slice(0,7);
@@ -386,7 +387,7 @@ function dash(){
  const svg=`<svg viewBox='0 0 420 170' width='100%'>${bs.map((x,i)=>{const h=x.v/mx*120,cx=i*st+st/2;return `<rect x='${cx-w/2}' y='${140-h}' width='${w}' height='${h}' rx='5' fill='var(--pr2)'/><text x='${cx}' y='158' text-anchor='middle' font-size='10' fill='var(--mu)'>${x.l}</text><text x='${cx}' y='${134-h}' text-anchor='middle' font-size='10' fill='var(--tx)'>${x.v?Math.round(x.v/100)/10+'k':''}</text>`}).join('')}</svg>`;
  const cs=repCats().map(c=>({c,v:F.reduce((s,i)=>s+i.lines.filter(l=>l.cat===c).reduce((q,l)=>q+l.qty*l.price,0),0)})),cm=Math.max(1,...cs.map(x=>x.v)),low=S.items.filter(x=>x.stock<=LOWQ);
  const flt=`<div class='chips'>${PL.map(p=>`<button class='${p[0]===DP?'on':''}' data-p='${p[0]}' onclick='setDP(this.dataset.p)'>${p[1]}</button>`).join('')}</div>`+(DP==='custom'?`<div class='row' style='margin-bottom:12px;max-width:380px'><input type='date' value='${a}' max='${day(0)}' onchange='DF=this.value;render()'><input type='date' value='${b}' onchange='DT=this.value;render()'></div>`:'')+`<div class='mu' style='margin:-4px 0 12px'>${a===b?a:a+' to '+b} · ${F.length} invoices</div>`;
- return head('Dashboard',`${O()?`<button onclick='RP=DP;RF=DF;RT=DT;openRep()'>📄 Sales report</button>`:''} <button class='p' onclick='newInv()'>+ New Invoice</button>`)+flt+`<div class='grid'>${mcard('sales','Sales',sales)}${O()?mcard('gp','Gross profit',gp,"style='color:var(--ok)'")+`<div class='card'><div class='k'>Profit margin</div><div class='v' style='color:var(--ok)'>${shown('gp')?(()=>{const n=F.reduce((s,i)=>s+sub(i),0);return n>0?(gp/n*100).toFixed(1)+'%':'\u2014'})():'\u2022\u2022\u2022'}</div><div class='mu' style='font-size:12px'>Gross profit \u00f7 sales (excl. GST)</div></div>`+mcard('ex','Expenses',ex):''}${mcard('due','To receive',due,"style='color:var(--wa)'")}${mcard('cash','Cash in hand',cashIn)}${mcard('upi','UPI received',upiIn)}${O()?mcard('sv','Stock value (now)',svv):''}</div><div class='two'><div class='card'><div class='k'>Sales trend</div>${svg}</div><div class='card'><div class='k'>Sales by category</div><div style='margin-top:10px'>${cs.map(x=>`<div style='display:flex;justify-content:space-between'><span>${x.c}</span><b>${fmt(x.v)}</b></div><div class='bar'><i style='width:${x.v/cm*100}%'></i></div>`).join('')}</div></div></div><div class='card' style='margin-top:12px'><div class='k'>Stock alert – 1 piece or less left</div>${low.length?`<div class='tw'><table>${low.map(x=>`<tr><td>${thumb(x,28)} ${x.name}</td><td>${x.cat}</td><td class='r'><span class='b ${x.stock?'low':'out'}'>${x.stock?x.stock+' left':'Out of stock'}</span></td></tr>`).join('')}</table></div>`:`<p class='mu'>All items well stocked.</p>`}</div>`;
+ return head('Dashboard',`${O()?`<button onclick='RP=DP;RF=DF;RT=DT;openRep()'>📄 Sales report</button>`:''} <button class='p' onclick='newInv()'>+ New Invoice</button>`)+flt+`<div class='grid'>${mcard('sales','Sales',sales)}${O()?mcard('gp','Gross profit',gp,"style='color:var(--ok)'")+pmcard(F,gp)+mcard('ex','Expenses',ex):''}${mcard('due','To receive',due,"style='color:var(--wa)'")}${mcard('cash','Cash in hand',cashIn)}${mcard('upi','UPI received',upiIn)}${O()?mcard('sv','Stock value (now)',svv):''}</div><div class='two'><div class='card'><div class='k'>Sales trend</div>${svg}</div><div class='card'><div class='k'>Sales by category</div><div style='margin-top:10px'>${cs.map(x=>`<div style='display:flex;justify-content:space-between'><span>${x.c}</span><b>${fmt(x.v)}</b></div><div class='bar'><i style='width:${x.v/cm*100}%'></i></div>`).join('')}</div></div></div><div class='card' style='margin-top:12px'><div class='k'>Stock alert – 1 piece or less left</div>${low.length?`<div class='tw'><table>${low.map(x=>`<tr><td>${thumb(x,28)} ${x.name}</td><td>${x.cat}</td><td class='r'><span class='b ${x.stock?'low':'out'}'>${x.stock?x.stock+' left':'Out of stock'}</span></td></tr>`).join('')}</table></div>`:`<p class='mu'>All items well stocked.</p>`}</div>`;
 }
 let RP='today',RF='',RT='';
 function rrange(){const t=day(0);if(RP==='today')return[t,t];if(RP==='7')return[day(6),t];if(RP==='30')return[day(29),t];if(RP==='month')return[t.slice(0,7)+'-01',t];if(RP==='year')return[t.slice(0,4)+'-01-01',t];if(RP==='custom')return[RF||day(29),RT||t];return[S.inv.reduce((a,i)=>i.date<a?i.date:a,t),t]}
@@ -429,7 +430,7 @@ function openRep(){
  RTXT=['*OYRA Sales Report*',per,'','Invoices: '+F.length,'Total sales: '+fmt(all),'Gross profit: '+fmt(gp)+' ('+mg.toFixed(1)+'%)','Received: '+fmt(paid),'Unpaid: '+fmt(unp),'Cash: '+fmt(cashT)+' | UPI: '+fmt(upiT)].concat(top.length?['','*Top items*'].concat(top.slice(0,5).map((r,n)=>(n+1)+'. '+r[0]+' - '+r[1].q+' pcs - '+fmt(r[1].v))):[]).join('\n');
  modal('Sales report',ctl+`<div class="chips"><button class="s" onclick="repWA()">\ud83d\udcac WhatsApp</button><button class="s" onclick="repPdf()">\ud83d\udcc4 Share PDF</button><button class="s" onclick="repImg()">\ud83d\uddbc Share as picture</button><button class="s" onclick="repShare()">\ud83d\udce4 Share text</button><button class="s" onclick="repCopy(this)">\ud83d\udccb Copy</button></div><div class="rp"><div class="rp-h"><div><div class="lg">OYRA</div><div class="tt">SALES REPORT</div></div><div class="pd"><b>${per}</b><span>Generated on ${day(0)}</span></div></div><div class="rp-b">
 <div class="rp-k"><div><small>Total sales</small><b>${fmt(all)}</b><em>${F.length} invoice${F.length===1?'':'s'}</em></div><div class="g"><small>Gross profit</small><b>${fmt(gp)}</b><em>Margin ${mg.toFixed(1)}%</em></div><div><small>Received</small><b>${fmt(paid)}</b><em>${pc(paid,all)} of total</em></div><div class="${unp>0.005?'r2':'g'}"><small>Unpaid</small><b>${fmt(unp)}</b><em>${unp>0.005?'To collect':'All paid'}</em></div></div>
-<h4>Summary</h4><table><tbody><tr><td>Sales (excl. GST)</td><td class="r"><b>${fmt(net)}</b></td></tr><tr><td>GST collected</td><td class="r"><b>${fmt(all-net)}</b></td></tr><tr><td>Cost of goods sold</td><td class="r"><b>${fmt(cogs)}</b></td></tr><tr><td>Gross profit</td><td class="r"><b style="color:#1d7a36">${fmt(gp)} (${mg.toFixed(1)}%)</b></td></tr></tbody></table>
+<h4>Summary</h4><table><tbody><tr><td>Sales</td><td class="r"><b>${fmt(net)}</b></td></tr>${all-net>0.005?`<tr><td>GST (older invoices)</td><td class="r"><b>${fmt(all-net)}</b></td></tr>`:''}<tr><td>Cost of goods sold</td><td class="r"><b>${fmt(cogs)}</b></td></tr><tr><td>Gross profit</td><td class="r"><b style="color:#1d7a36">${fmt(gp)} (${mg.toFixed(1)}%)</b></td></tr></tbody></table>
 <h4>How customers paid</h4>${paid>0.005?`<div class="rp-bar">${seg(cashT,'#2e9e4d')}${seg(upiT,'#7b5cff')}${seg(othT,'#e09b1a')}</div><div class="rp-lg"><span style="--c:#2e9e4d">Cash <b>${fmt(cashT)}</b> (${pc(cashT,payT)})</span><span style="--c:#7b5cff">UPI <b>${fmt(upiT)}</b> (${pc(upiT,payT)})</span>${othT>0.005?`<span style="--c:#e09b1a">Other <b>${fmt(othT)}</b></span>`:''}</div>`:`<p style="color:#8a7a45;margin:0">No payments received in this period.</p>`}
 <h4>Sales by category</h4>${cs.length?`<div class="tw"><table><thead><tr><th>Category</th><th class="r">Qty</th><th class="r">Sales</th><th class="r">Profit</th><th class="r">Margin</th><th>Share</th></tr></thead><tbody>${cs.map(x=>`<tr><td><b>${esc(x.c)}</b></td><td class="r">${x.q}</td><td class="r">${fmt(x.v)}</td><td class="r">${fmt(x.p)}</td><td class="r">${pc(x.p,x.v)}</td><td><div class="rp-sh"><i style="width:${x.v/cmx*100}%"></i></div></td></tr>`).join('')}</tbody></table></div>`:`<p style="color:#8a7a45;margin:0">No sales in this period.</p>`}
 <h4>Top selling items</h4>${top.length?`<div class="tw"><table><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Amount</th><th class="r">Profit</th></tr></thead><tbody>${top.map((r,n)=>`<tr><td><span class="rp-rk">${n+1}</span>${esc(r[0])}</td><td class="r">${r[1].q}</td><td class="r">${fmt(r[1].v)}</td><td class="r">${fmt(r[1].p)}</td></tr>`).join('')}</tbody></table></div>`:`<p style="color:#8a7a45;margin:0">No items sold.</p>`}
@@ -514,7 +515,7 @@ function pkTog(id){const l=$(id+'_l');if(S.items.length)l.style.display=l.style.
 function pkSet(id,v){$(id).value=v;$(id+'_l').style.display='none';pkDraw(id)}
 function pur(){
  const X=xFlt('pur',S.pur,p=>p.amt!==undefined?p.amt:(p.qty||0)*(p.cost||0));
- return head('Purchases',`<button class="p" onclick="addPur()">+ Add Purchase</button>`)+X.html+`<div class="card tw"><table><tr><th>Date</th><th>Supplier</th><th>Category</th><th class="r">Amount</th><th></th></tr>${X.F.slice().reverse().map(p=>`<tr><td>${p.date}</td><td>${esc(p.sup)}</td><td>${p.parts&&p.parts.length>1?p.parts.map(x=>esc(x.cat)+' '+fmt(x.amt)).join(' \u00b7 '):esc(p.cat||(it$(p.item)||{}).cat||'\u2014')}</td><td class="r">${fmt(p.amt!==undefined?p.amt:p.qty*p.cost)}</td><td class="r"><button class="s ic" title="Edit" onclick="editPur('${p.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delPur('${p.id}')">${TRASH}</button></td></tr>`).join('')}</table></div>`;
+ return head('Purchases',`<button class="p" onclick="addPur()">+ Add Purchase</button>`)+X.html+`<div class="card tw"><table><tr><th>Date</th><th>Supplier</th><th>Category</th><th>Paid from</th><th class="r">Amount</th><th></th></tr>${X.F.slice().reverse().map(p=>`<tr><td>${p.date}</td><td>${esc(p.sup)}</td><td>${p.parts&&p.parts.length>1?p.parts.map(x=>esc(x.cat)+' '+fmt(x.amt)).join(' \u00b7 '):esc(p.cat||(it$(p.item)||{}).cat||'\u2014')}</td><td>${SRCL[srcOf(p)]}</td><td class="r">${fmt(p.amt!==undefined?p.amt:p.qty*p.cost)}</td><td class="r"><button class="s ic" title="Edit" onclick="editPur('${p.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delPur('${p.id}')">${TRASH}</button></td></tr>`).join('')}</table></div>`;
 }
 function addPur(){purModal()}
 let PR=[];
@@ -526,12 +527,12 @@ function prAdd(){PR.push({cat:cats()[0]||'',amt:0});purRows()}
 function prDel(k){if(PR.length<2)return;PR.splice(k,1);purRows()}
 function purModal(p){
  PR=p?(p.parts&&p.parts.length?p.parts.map(x=>({...x})):[{cat:p.cat||(it$(p.item)||{}).cat||cats()[0]||'',amt:p.amt!==undefined?p.amt:(p.qty||0)*(p.cost||0)}]):[{cat:cats()[0]||'',amt:0}];
- modal(p?'Edit purchase':'Add purchase',`<label>Supplier</label><input id="su" value="${esc(p&&p.sup!=='\u2014'?p.sup:'')}" placeholder="Supplier name"><label>Categories and amounts (add more than one category if needed)</label><div id="prs"></div><button class="s" onclick="prAdd()">+ Add another category</button><div class="trw" style="margin-top:12px"><span>Total amount</span><b id="ptot" style="font-size:20px"></b></div><label>Date</label><input id="pd2" type="date" value="${p?p.date:day(0)}"><div id="pe" style="color:var(--er);margin-top:10px"></div>`,()=>{
+ modal(p?'Edit purchase':'Add purchase',`<label>Supplier</label><input id="su" value="${esc(p&&p.sup!=='\u2014'?p.sup:'')}" placeholder="Supplier name"><label>Categories and amounts (add more than one category if needed)</label><div id="prs"></div><button class="s" onclick="prAdd()">+ Add another category</button><div class="trw" style="margin-top:12px"><span>Total amount</span><b id="ptot" style="font-size:20px"></b></div>${srcSel('psrc',p&&p.src)}<label>Date</label><input id="pd2" type="date" value="${p?p.date:day(0)}"><div id="pe" style="color:var(--er);margin-top:10px"></div>`,()=>{
   const m={};PR.forEach(r=>{if(r.cat&&r.cat!=='__new'&&r.amt>0)m[r.cat]=(m[r.cat]||0)+r.amt});
   const parts=Object.keys(m).map(c=>({cat:c,amt:Math.round(m[c]*100)/100}));
   if(!parts.length){$('pe').textContent='Choose a category and enter an amount.';return false}
   const o={sup:$('su').value.trim()||'\u2014',cat:parts.map(x=>x.cat).join(', '),amt:Math.round(parts.reduce((s,x)=>s+x.amt,0)*100)/100,parts};
-  o.date=$('pd2').value||(p?p.date:day(0));if(p)Object.assign(p,o);else S.pur.push({id:uid(),...o});
+  o.date=$('pd2').value||(p?p.date:day(0));o.src=$('psrc').value;if(p)Object.assign(p,o);else S.pur.push({id:uid(),...o});
   save();render()},p?'Update Purchase':'Save Purchase');
  purRows()}
 function cust(){
@@ -540,21 +541,61 @@ function cust(){
 function addCust(){
  modal('Add customer',`<label>Name</label><input id="n"><label>Phone (WhatsApp number)</label><input id="p" type="tel" placeholder="98470 11122">`,()=>{if(!$('n').value.trim())return false;S.cust.push({id:uid(),name:$('n').value.trim(),phone:$('p').value||'—'});save();render()});
 }
+const SRCL={cash:'Counter cash',upi:'UPI',other:'Bank / Card / Other'},srcOf=x=>x.src||'cash',r2=x=>Math.round(x*100)/100;
+const srcSel=(id,v)=>'<label>Paid from</label><select id="'+id+'">'+Object.keys(SRCL).map(k=>'<option value="'+k+'"'+(k===(v||'cash')?' selected':'')+'>'+SRCL[k]+'</option>').join('')+'</select>';
+const purAmt=p=>p.amt!==undefined?p.amt:(p.qty||0)*(p.cost||0);
+function pmcard(F,gp){const s=shown('pm');let v='\u2022\u2022\u2022';if(s){const n=F.reduce((a,i)=>a+sub(i),0);v=n>0?(gp/n*100).toFixed(1)+'%':'\u2014'}
+ return "<div class='card'><div class='k'>Profit margin <button class='s' onclick='togM(\"pm\")' style='float:right;padding:1px 8px'>"+(s?'\ud83d\ude48 Hide':'\ud83d\udc41\ufe0f Show')+"</button></div><div class='v' style='color:var(--ok)'>"+v+"</div><div class='mu' style='font-size:12px'>Gross profit \u00f7 sales</div></div>"}
+function ipBox(){const b=$('ipfit');if(!b)return;if(!O()){b.style.display='none';return}
+ const s=shown('ip'),dsc=+($('idc')||{}).value||0,g=ML.reduce((a,l)=>a+l.qty*l.price,0),n=g-dsc,p=n-ML.reduce((a,l)=>a+l.qty*(l.cost||0),0),col=p<0?'var(--er)':'var(--ok)';
+ b.style.display='block';
+ b.innerHTML='<div class="trw"><span>Profit on this invoice</span><button class="s" style="padding:1px 8px" onclick="togIP()">'+(s?'\ud83d\ude48 Hide':'\ud83d\udc41\ufe0f Show')+'</button></div>'+(s?'<div class="trw"><span>Profit</span><b style="color:'+col+'">'+fmt(p)+'</b></div><div class="trw"><span>Margin</span><b style="color:'+col+'">'+(n>0?(p/n*100).toFixed(1)+'%':'\u2014')+'</b></div>':'<div class="mu">\u2022\u2022\u2022\u2022\u2022</div>')}
+function togIP(){try{localStorage.setItem(SHOWK.ip,shown('ip')?'0':'1')}catch(e){}ipBox()}
+function ivProfit(i){const s=shown('ip'),n=sub(i),p=n-i.lines.reduce((a,l)=>a+l.qty*(l.cost||0),0),col=p<0?'var(--er)':'var(--ok)';
+ return '<div class="ipv card" style="padding:10px 12px;margin-top:10px"><div class="trw"><span>Profit (only you can see this)</span><button class="s" style="padding:1px 8px" onclick="togIV(\''+i.id+'\')">'+(s?'\ud83d\ude48 Hide':'\ud83d\udc41\ufe0f Show')+'</button></div>'+(s?'<div class="trw"><span>Profit</span><b style="color:'+col+'">'+fmt(p)+'</b></div><div class="trw"><span>Margin</span><b style="color:'+col+'">'+(n>0?(p/n*100).toFixed(1)+'%':'\u2014')+'</b></div>':'')+'</div>'}
+function togIV(id){try{localStorage.setItem(SHOWK.ip,shown('ip')?'0':'1')}catch(e){}view(id)}
+let CCD='',CCV={cs:0,cp:0,ce:0};const DEN=[500,200,100,50,20,10];
+function ccData(d){const I=S.inv.filter(i=>i.date===d),sv=S.cfg.find(c=>c.id==='close-'+d),pv=S.cfg.filter(c=>/^close-/.test(c.id)&&c.date<d).sort((a,b)=>a.date<b.date?1:-1)[0];
+ return{cs:r2(I.reduce((s,i)=>s+cashOf(i),0)),us:r2(I.reduce((s,i)=>s+upiOf(i),0)),cp:r2(S.pur.filter(p=>p.date===d&&srcOf(p)==='cash').reduce((s,p)=>s+purAmt(p),0)),ce:r2(S.exp.filter(e=>e.date===d&&srcOf(e)==='cash').reduce((s,e)=>s+e.amt,0)),sv,open:sv?sv.open:(pv?pv.counted:0),pv}}
+function ccCalc(el){const g=id=>+($(id)||{}).value||0;
+ if(el&&el.dataset.dn!==undefined){let t=g('ccc');DEN.forEach(n=>{t+=n*g('cd'+n);const a=$('ca'+n);if(a)a.textContent=fmt(n*g('cd'+n))});$('cct').value=t||''}
+ const ex=r2(g('cco')+CCV.cs-CCV.cp-CCV.ce);$('cce').textContent=fmt(ex);
+ const has=$('cct').value!=='',df=r2(g('cct')-ex);
+ $('ccf').innerHTML=has?(Math.abs(df)<.005?'<b style="color:var(--ok)">Cash matches \u2713</b>':df>0?'<b style="color:var(--wa)">Excess '+fmt(df)+'</b>':'<b style="color:var(--er)">Short '+fmt(-df)+'</b>'):'<span class="mu">Enter the cash you counted</span>'}
+function ccSave(){const g=id=>+($(id)||{}).value||0,d=$('ccd').value||day(0);if($('cct').value===''){alert('Enter the cash you counted first.');return}
+ const ex=r2(g('cco')+CCV.cs-CCV.cp-CCV.ce),den={};DEN.forEach(n=>{if(g('cd'+n))den[n]=g('cd'+n)});
+ const r={id:'close-'+d,date:d,open:g('cco'),cashSales:CCV.cs,cashPur:CCV.cp,cashExp:CCV.ce,expected:ex,counted:g('cct'),diff:r2(g('cct')-ex),coins:g('ccc'),den,note:$('ccn').value.trim()},o=S.cfg.findIndex(c=>c.id===r.id);
+ if(o>=0)S.cfg[o]=r;else S.cfg.push(r);save();render();alert('Closing saved for '+d+'. Tomorrow opening cash will be '+fmt(r.counted)+'.')}
+function cashc(){const d=CCD||day(0),D=ccData(d),sv=D.sv||{},dn=sv.den||{};CCV={cs:D.cs,cp:D.cp,ce:D.ce};
+ const hist=S.cfg.filter(c=>/^close-/.test(c.id)).sort((a,b)=>a.date<b.date?1:-1).slice(0,10);
+ return head('Cash Counter','')+`<div class="card" style="max-width:680px"><div class="k">Closing cash for</div><input id="ccd" type="date" value="${d}" max="${day(0)}" onchange="CCD=this.value;render()" style="max-width:200px">
+<div class="trw" style="margin-top:12px"><span>Opening cash in counter${D.sv?'':(D.pv?' (yesterday\'s closing)':'')}</span><input id="cco" type="number" step="any" min="0" value="${D.open}" oninput="ccCalc()" style="width:120px;text-align:right"></div>
+<div class="trw"><span>+ Cash sales</span><b>${fmt(D.cs)}</b></div><div class="trw"><span>\u2212 Purchases paid from counter</span><b>${fmt(D.cp)}</b></div><div class="trw"><span>\u2212 Expenses paid from counter</span><b>${fmt(D.ce)}</b></div>
+<div class="trw" style="border-top:1px solid var(--bd);padding-top:10px"><span style="font-size:16px">Cash that should be in counter</span><b id="cce" style="font-size:24px;color:#facc15"></b></div>
+<div class="mu" style="margin-top:6px">UPI received today ${fmt(D.us)} (not counted in the counter). Purchases and expenses with no "Paid from" are counted as counter cash.</div></div>
+<div class="card" style="max-width:680px;margin-top:12px"><div class="k">Count your cash now</div>
+<div style="display:grid;grid-template-columns:70px 1fr 90px;gap:8px;align-items:center;margin-top:8px">${DEN.map(n=>`<b>\u20b9${n}</b><input data-dn="1" id="cd${n}" type="number" min="0" step="1" placeholder="notes" value="${dn[n]||''}" oninput="ccCalc(this)"><span id="ca${n}" class="r">${fmt(n*(dn[n]||0))}</span>`).join('')}<b>Coins \u20b9</b><input data-dn="1" id="ccc" type="number" min="0" step="any" placeholder="total coins" value="${sv.coins||''}" oninput="ccCalc(this)"><span></span></div>
+<div class="trw" style="margin-top:12px"><span>Total cash counted</span><input id="cct" type="number" min="0" step="any" value="${sv.counted!==undefined?sv.counted:''}" oninput="ccCalc()" style="width:140px;text-align:right;font-size:18px"></div>
+<div class="trw"><span>Difference</span><span id="ccf"></span></div>
+<label>Note (optional)</label><input id="ccn" value="${esc(sv.note||'')}" placeholder="Reason for any difference">
+<button class="p" onclick="ccSave()" style="margin-top:12px;width:100%">\ud83d\udd12 Save closing</button></div>
+<div class="card tw" style="margin-top:12px"><div class="k">Past closings</div>${hist.length?`<table><tr><th>Date</th><th class="r">Opening</th><th class="r">Expected</th><th class="r">Counted</th><th class="r">Difference</th></tr>${hist.map(c=>`<tr><td>${c.date}</td><td class="r">${fmt(c.open)}</td><td class="r">${fmt(c.expected)}</td><td class="r">${fmt(c.counted)}</td><td class="r" style="color:${Math.abs(c.diff)<.005?'var(--ok)':c.diff>0?'var(--wa)':'var(--er)'}">${Math.abs(c.diff)<.005?'Matched':(c.diff>0?'Excess ':'Short ')+fmt(Math.abs(c.diff))}</td></tr>`).join('')}</table>`:'<p class="mu">No closings saved yet.</p>'}</div>`}
+setTimeout(()=>{},0);
 function exp(){
  const X=xFlt('exp',S.exp,e=>e.amt);
- return head('Expenses',`<button class="p" onclick="addExp()">+ Add Expense</button>`)+X.html+`<div class="card tw"><table><tr><th>Date</th><th>Details</th><th class="r">Amount</th><th></th></tr>${X.F.slice().reverse().map(e=>`<tr><td>${e.date}</td><td>${esc(e.title)}</td><td class="r">${fmt(e.amt)}</td><td class="r"><button class="s ic" title="Edit" onclick="editExp('${e.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delExp('${e.id}')">${TRASH}</button></td></tr>`).join('')}</table></div>`;
+ return head('Expenses',`<button class="p" onclick="addExp()">+ Add Expense</button>`)+X.html+`<div class="card tw"><table><tr><th>Date</th><th>Details</th><th>Paid from</th><th class="r">Amount</th><th></th></tr>${X.F.slice().reverse().map(e=>`<tr><td>${e.date}</td><td>${esc(e.title)}</td><td>${SRCL[srcOf(e)]}</td><td class="r">${fmt(e.amt)}</td><td class="r"><button class="s ic" title="Edit" onclick="editExp('${e.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delExp('${e.id}')">${TRASH}</button></td></tr>`).join('')}</table></div>`;
 }
 function addExp(){
- modal('Add expense',`<label>Details</label><input id="t" placeholder="Rent, salary, packaging…"><label>Amount ₹</label><input id="a" type="number" min="0" step="any"><label>Date</label><input id="d" type="date" value="${day(0)}">`,()=>{if(!$('t').value.trim()||!(+$('a').value>0))return false;S.exp.push({id:uid(),date:$('d').value||day(0),title:$('t').value.trim(),amt:+$('a').value});save();render()});
+ modal('Add expense',`<label>Details</label><input id="t" placeholder="Rent, salary, packaging…"><label>Amount ₹</label><input id="a" type="number" min="0" step="any"><label>Date</label><input id="d" type="date" value="${day(0)}">${srcSel('esrc')}`,()=>{if(!$('t').value.trim()||!(+$('a').value>0))return false;S.exp.push({id:uid(),date:$('d').value||day(0),title:$('t').value.trim(),amt:+$('a').value,src:$('esrc').value});save();render()});
 }
 function rep(){
  const rev=S.inv.reduce((a,i)=>a+sub(i),0),gst=S.inv.reduce((a,i)=>a+tot(i)-sub(i),0),cogs=S.inv.reduce((a,i)=>a+i.lines.reduce((b,l)=>b+l.qty*l.cost,0),0),ex=S.exp.reduce((a,e)=>a+e.amt,0),gp=rev-cogs,np=gp-ex;
  const row=(a,b,s)=>`<tr><td ${s||''}>${a}</td><td class="r" ${s||''}>${fmt(b)}</td></tr>`;
- return head('Reports',`<button onclick="backup()">⬇ Backup</button> <button onclick="restoreUI()">Restore</button>`)+`<div class="two"><div class="card"><div class="k">Profit &amp; Loss</div><table>${row('Sales (excl. GST)',rev)}${row('Cost of goods sold',-cogs)}${row('Gross profit',gp,'style="font-weight:700"')}<tr><td>Gross profit margin</td><td class="r">${rev>0?(gp/rev*100).toFixed(1)+'%':'\u2014'}</td></tr>${row('Expenses',-ex)}${row('Net profit',np,`style="font-weight:700;color:${np>=0?'var(--ok)':'var(--er)'}"`)}<tr><td>Net profit margin</td><td class="r">${rev>0?(np/rev*100).toFixed(1)+'%':'\u2014'}</td></tr></table></div><div class="card"><div class="k">GST collected</div><div class="v">${fmt(gst)}</div><p class="mu">Output GST on all invoices, ready for GSTR-1 filing.</p></div></div><div class="card" style="margin-top:12px"><div class="k">Category-wise profit</div><table><tr><th>Category</th><th class="r">Sales</th><th class="r">Profit</th><th class="r">Margin</th></tr>${repCats().map(c=>{const L=S.inv.flatMap(i=>i.lines).filter(l=>l.cat===c);return `<tr><td>${c}</td><td class="r">${fmt(L.reduce((a,l)=>a+l.qty*l.price,0))}</td><td class="r">${fmt(L.reduce((a,l)=>a+l.qty*(l.price-l.cost),0))}</td><td class="r">${(()=>{const sv=L.reduce((a,l)=>a+l.qty*l.price,0);return sv>0?(L.reduce((a,l)=>a+l.qty*(l.price-l.cost),0)/sv*100).toFixed(1)+'%':'\u2014'})()}</td></tr>`}).join('')}</table></div>`;
+ return head('Reports',`<button onclick="backup()">⬇ Backup</button> <button onclick="restoreUI()">Restore</button>`)+`<div class="two"><div class="card"><div class="k">Profit &amp; Loss</div><table>${row('Sales',rev)}${row('Cost of goods sold',-cogs)}${row('Gross profit',gp,'style="font-weight:700"')}<tr><td>Gross profit margin</td><td class="r">${rev>0?(gp/rev*100).toFixed(1)+'%':'\u2014'}</td></tr>${row('Expenses',-ex)}${row('Net profit',np,`style="font-weight:700;color:${np>=0?'var(--ok)':'var(--er)'}"`)}<tr><td>Net profit margin</td><td class="r">${rev>0?(np/rev*100).toFixed(1)+'%':'\u2014'}</td></tr></table></div>${gst>0.005?`<div class="card"><div class="k">GST (older invoices)</div><div class="v">${fmt(gst)}</div></div>`:''}</div><div class="card" style="margin-top:12px"><div class="k">Category-wise profit</div><table><tr><th>Category</th><th class="r">Sales</th><th class="r">Profit</th><th class="r">Margin</th></tr>${repCats().map(c=>{const L=S.inv.flatMap(i=>i.lines).filter(l=>l.cat===c);return `<tr><td>${c}</td><td class="r">${fmt(L.reduce((a,l)=>a+l.qty*l.price,0))}</td><td class="r">${fmt(L.reduce((a,l)=>a+l.qty*(l.price-l.cost),0))}</td><td class="r">${(()=>{const sv=L.reduce((a,l)=>a+l.qty*l.price,0);return sv>0?(L.reduce((a,l)=>a+l.qty*(l.price-l.cost),0)/sv*100).toFixed(1)+'%':'\u2014'})()}</td></tr>`}).join('')}</table></div>`;
 }
 let ML=[],EID=null;
 const nextNo=()=>'OY-'+(1+Math.max(1000,...S.inv.map(x=>+String(x.no).replace(/\D/g,'')||0)));
-const lineOf=(x,q)=>({id:x.id,name:x.name,cat:x.cat,qty:q||1,price:x.price,cost:x.cost,gst:x.gst});
+const lineOf=(x,q)=>({id:x.id,name:x.name,cat:x.cat,qty:q||1,price:x.price,cost:x.cost,gst:0});
 function calc(L,disc,ro){const g=L.reduce((a,l)=>a+l.qty*l.price,0),d=Math.min(Math.max(disc||0,0),g),raw=g-d,total=ro?Math.round(raw):Math.round(raw*100)/100;return{sub:g,disc:d,cg:0,sg:0,ro:total-raw,total}}
 function newInv(){invModal()}
 function drawRows(){
@@ -588,6 +629,7 @@ function recalc(src){
  $('ttot').textContent=fmt(c.total);$('tbal').textContent=fmt(Math.max(b,0));
  $('tpf').style.display=c.total>0&&b<=0?'block':'none';
  if($('ipm').value==='mixed')$('irs').textContent='Total Paid = Cash + UPI = '+fmt(rc);
+ ipBox();
 }
 function invSave(){
  const E=$('iee');
@@ -635,7 +677,7 @@ function invModal(i){
 <div class="trw"><label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--tx)"><input type="checkbox" id="iro" style="width:auto;accent-color:#facc15"${ro?' checked':''} onchange="recalc()"> Round off</label><b id="tro"></b></div>
 <div class="trw" style="border-top:1px solid var(--bd);padding-top:10px"><span style="font-size:16px">Total</span><b id="ttot" style="font-size:26px;color:#facc15"></b></div>
 <div class="trw"><span>Balance due</span><b id="tbal"></b></div>
-<div id="tpf" style="display:none;text-align:right"><span class="b paid">Paid in Full</span></div>
+<div id="tpf" style="display:none;text-align:right"><span class="b paid">Paid in Full</span></div><div id="ipfit" class="mu" style="display:none;border-top:1px solid var(--bd);margin-top:10px;padding-top:8px"></div>
 </div></div><div id="iee" style="color:var(--er);margin-top:10px"></div>`,()=>invSave()?undefined:false,i?'Update Invoice':'Save Invoice','Cancel');
  document.querySelector('#M .mb').style.width='min(880px,100%)';
  showPay();drawRows();recalc();IPD=$('idd')?$('idd').value:'';setIday();
