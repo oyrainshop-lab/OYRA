@@ -227,7 +227,7 @@ function delCust(id){const c=S.cust.find(x=>x.id===id);if(!c)return;const n=S.in
  if(n){alert('Cannot delete '+c.name+': it has '+n+' invoice'+(n===1?'':'s')+'. You can rename the customer instead.');return}
  askDel('Delete customer <b>'+esc(c.name)+'</b>? This cannot be undone.',()=>{S.cust=S.cust.filter(x=>x.id!==id);save();render()})}
 function editExp(id){const e=S.exp.find(x=>x.id===id);if(!e)return;
- modal('Edit expense',`<label>Details</label><input id="t" value="${esc(e.title)}"><label>Amount ₹</label><input id="a" type="number" min="0" step="any" value="${e.amt}"><label>Date</label><input id="d" type="date" value="${e.date}">${srcSel('esrc',e.src)}`,()=>{if(!$('t').value.trim()||!(+$('a').value>0))return false;Object.assign(e,{title:$('t').value.trim(),amt:+$('a').value,date:$('d').value||e.date,src:$('esrc').value});save();render()},'Update Expense')}
+ modal('Edit expense',`<label>Details</label><input id="t" value="${esc(e.title)}"><label>Amount ₹</label><input id="a" type="number" min="0" step="any" oninput="payShow('e',1)" value="${e.amt}"><label>Date</label><input id="d" type="date" value="${e.date}">${payBox('e',e)}`,()=>{if(!$('t').value.trim()||!(+$('a').value>0))return false;const pr=payRead('e',+$('a').value);if(!pr)return false;Object.assign(e,{title:$('t').value.trim(),amt:+$('a').value,date:$('d').value||e.date,...pr});save();render()},'Update Expense');payShow('e',1)}
 function delExp(id){const e=S.exp.find(x=>x.id===id);if(!e)return;askDel('Delete the expense <b>'+esc(e.title)+'</b> ('+fmt(e.amt)+')? This cannot be undone.',()=>{S.exp=S.exp.filter(x=>x.id!==id);save();render()})}
 const fmtDT=s=>{const d=new Date(s);return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})};
 const codeOf=l=>{const x=it$(l.id);return x&&x.code?'<br><span class="mu" style="font-size:11px">Code: '+esc(x.code)+'</span>':''};
@@ -360,12 +360,12 @@ const sub=i=>{const c=ci(i);return c.sub-c.disc};
 const cn=id=>(S.cust.find(c=>c.id===id)||{name:'—'}).name;
 const it$=id=>S.items.find(x=>x.id===id);
 let tab='dash',cat='All';
-const TABS=[['dash','▦','Dashboard'],['sales','🧾','Sales Invoices'],['items','📦','Items & Stock'],['pur','🛒','Purchases'],['cust','👥','Customers'],['exp','💸','Expenses'],['cashc','🏧','Cash Counter'],['rep','📊','Reports'],['staff','👤','Staff'],['settings','⚙️','Settings']];
+const TABS=[['dash','▦','Dashboard'],['sales','🧾','Sales Invoices'],['items','📦','Items & Stock'],['pur','🛒','Purchases'],['cust','👥','Customers'],['exp','💸','Expenses'],['cashc','🏧','Cash Counter'],['ai','💬','Ask AI'],['rep','📊','Reports'],['staff','👤','Staff'],['settings','⚙️','Settings']];
 function go(t){tab=t;render()}
 function render(){if(!ROLE)return;
  $('nav').innerHTML=TABS.filter(t=>O()||['dash','sales','items','cust'].includes(t[0])).map(t=>`<a class="${t[0]===tab?'on':''}" onclick="go('${t[0]}')">${t[1]} <span>${t[2]}</span></a>`).join('');
  {const on=document.querySelector('#nav a.on');if(on&&innerWidth<=760&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'})}
- $('v').innerHTML=({dash,sales,items,pur,cust,exp,cashc,rep,staff,settings})[tab]();
+ $('v').innerHTML=({dash,sales,items,pur,cust,exp,cashc,ai,rep,staff,settings})[tab]();
 }
 const head=(t,btn)=>`<div class="top"><h1>${t}</h1><div><button onclick="window.print()">⬇ PDF</button> ${btn||''}</div></div>`;
 const mon=d=>d.slice(0,7)===day(0).slice(0,7);
@@ -515,11 +515,11 @@ function pkTog(id){const l=$(id+'_l');if(S.items.length)l.style.display=l.style.
 function pkSet(id,v){$(id).value=v;$(id+'_l').style.display='none';pkDraw(id)}
 function pur(){
  const X=xFlt('pur',S.pur,p=>p.amt!==undefined?p.amt:(p.qty||0)*(p.cost||0));
- return head('Purchases',`<button class="p" onclick="addPur()">+ Add Purchase</button>`)+X.html+`<div class="card tw"><table><tr><th>Date</th><th>Supplier</th><th>Category</th><th>Paid from</th><th class="r">Amount</th><th></th></tr>${X.F.slice().reverse().map(p=>`<tr><td>${p.date}</td><td>${esc(p.sup)}</td><td>${p.parts&&p.parts.length>1?p.parts.map(x=>esc(x.cat)+' '+fmt(x.amt)).join(' \u00b7 '):esc(p.cat||(it$(p.item)||{}).cat||'\u2014')}</td><td>${SRCL[srcOf(p)]}</td><td class="r">${fmt(p.amt!==undefined?p.amt:p.qty*p.cost)}</td><td class="r"><button class="s ic" title="Edit" onclick="editPur('${p.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delPur('${p.id}')">${TRASH}</button></td></tr>`).join('')}</table></div>`;
+ return head('Purchases',`<button class="p" onclick="addPur()">+ Add Purchase</button>`)+X.html+`<div class="card tw"><table><tr><th>Date</th><th>Supplier</th><th>Category</th><th>Paid from</th><th class="r">Amount</th><th></th></tr>${X.F.slice().reverse().map(p=>`<tr><td>${p.date}</td><td>${esc(p.sup)}</td><td>${p.parts&&p.parts.length>1?p.parts.map(x=>esc(x.cat)+' '+fmt(x.amt)).join(' \u00b7 '):esc(p.cat||(it$(p.item)||{}).cat||'\u2014')}</td><td>${payTxt(p)}</td><td class="r">${fmt(p.amt!==undefined?p.amt:p.qty*p.cost)}</td><td class="r"><button class="s ic" title="Edit" onclick="editPur('${p.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delPur('${p.id}')">${TRASH}</button></td></tr>`).join('')}</table></div>`;
 }
 function addPur(){purModal()}
 let PR=[];
-function purTot(){const e=$('ptot');if(e)e.textContent=fmt(PR.reduce((s,r)=>s+(+r.amt||0),0))}
+function purTot(){const e=$('ptot');if(e)e.textContent=fmt(PR.reduce((s,r)=>s+(+r.amt||0),0));if($('pcs'))payShow('p',1)}
 function purRows(){
  $('prs').innerHTML=PR.map((r,k)=>`<div class="ir"><select data-prev="${esc(r.cat)}" onchange="prSel(${k},this)">${catOpts(r.cat)}</select><input type="number" min="0" step="any" placeholder="Amount ₹" value="${r.amt||''}" oninput="PR[${k}].amt=+this.value||0;purTot()" style="width:130px"><button class="s ic" title="Remove" onclick="prDel(${k})"${PR.length<2?' disabled':''}>${TRASH}</button></div>`).join('');purTot()}
 function prSel(k,s){if(s.value==='__new'){catPrompt(n=>{const v=n||s.dataset.prev||cats()[0]||'';PR[k].cat=v;s.innerHTML=catOpts(v);s.value=v;s.dataset.prev=v});return}PR[k].cat=s.value;s.dataset.prev=s.value}
@@ -527,14 +527,14 @@ function prAdd(){PR.push({cat:cats()[0]||'',amt:0});purRows()}
 function prDel(k){if(PR.length<2)return;PR.splice(k,1);purRows()}
 function purModal(p){
  PR=p?(p.parts&&p.parts.length?p.parts.map(x=>({...x})):[{cat:p.cat||(it$(p.item)||{}).cat||cats()[0]||'',amt:p.amt!==undefined?p.amt:(p.qty||0)*(p.cost||0)}]):[{cat:cats()[0]||'',amt:0}];
- modal(p?'Edit purchase':'Add purchase',`<label>Supplier</label><input id="su" value="${esc(p&&p.sup!=='\u2014'?p.sup:'')}" placeholder="Supplier name"><label>Categories and amounts (add more than one category if needed)</label><div id="prs"></div><button class="s" onclick="prAdd()">+ Add another category</button><div class="trw" style="margin-top:12px"><span>Total amount</span><b id="ptot" style="font-size:20px"></b></div>${srcSel('psrc',p&&p.src)}<label>Date</label><input id="pd2" type="date" value="${p?p.date:day(0)}"><div id="pe" style="color:var(--er);margin-top:10px"></div>`,()=>{
+ modal(p?'Edit purchase':'Add purchase',`<label>Supplier</label><input id="su" value="${esc(p&&p.sup!=='\u2014'?p.sup:'')}" placeholder="Supplier name"><label>Categories and amounts (add more than one category if needed)</label><div id="prs"></div><button class="s" onclick="prAdd()">+ Add another category</button><div class="trw" style="margin-top:12px"><span>Total amount</span><b id="ptot" style="font-size:20px"></b></div>${payBox('p',p)}<label>Date</label><input id="pd2" type="date" value="${p?p.date:day(0)}"><div id="pe" style="color:var(--er);margin-top:10px"></div>`,()=>{
   const m={};PR.forEach(r=>{if(r.cat&&r.cat!=='__new'&&r.amt>0)m[r.cat]=(m[r.cat]||0)+r.amt});
   const parts=Object.keys(m).map(c=>({cat:c,amt:Math.round(m[c]*100)/100}));
   if(!parts.length){$('pe').textContent='Choose a category and enter an amount.';return false}
   const o={sup:$('su').value.trim()||'\u2014',cat:parts.map(x=>x.cat).join(', '),amt:Math.round(parts.reduce((s,x)=>s+x.amt,0)*100)/100,parts};
-  o.date=$('pd2').value||(p?p.date:day(0));o.src=$('psrc').value;if(p)Object.assign(p,o);else S.pur.push({id:uid(),...o});
+  o.date=$('pd2').value||(p?p.date:day(0));{const pr=payRead('p',o.amt);if(!pr)return false;Object.assign(o,pr)}if(p)Object.assign(p,o);else S.pur.push({id:uid(),...o});
   save();render()},p?'Update Purchase':'Save Purchase');
- purRows()}
+ purRows();payShow('p',1)}
 function cust(){
  return head('Customers',`<button class="p" onclick="addCust()">+ Add Customer</button>`)+`<div class="card tw"><table><tr><th>Name</th><th>Phone</th><th class="r">Total billed</th><th class="r">Balance due</th><th></th></tr>${S.cust.map(c=>{const a=S.inv.filter(i=>i.cust===c.id);return `<tr><td>${c.name}</td><td>${c.phone}</td><td class="r">${fmt(a.reduce((s,i)=>s+tot(i),0))}</td><td class="r">${fmt(a.reduce((s,i)=>s+bal(i),0))}</td><td class="r">${O()?`<button class="s ic" title="Edit" onclick="editCust('${c.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delCust('${c.id}')">${TRASH}</button>`:''}</td></tr>`}).join('')}</table></div>`;
 }
@@ -556,7 +556,7 @@ function ivProfit(i){const s=shown('ip'),n=sub(i),p=n-i.lines.reduce((a,l)=>a+l.
 function togIV(id){try{localStorage.setItem(SHOWK.ip,shown('ip')?'0':'1')}catch(e){}view(id)}
 let CCD='',CCV={cs:0,cp:0,ce:0};const DEN=[500,200,100,50,20,10];
 function ccData(d){const I=S.inv.filter(i=>i.date===d),sv=S.cfg.find(c=>c.id==='close-'+d),pv=S.cfg.filter(c=>/^close-/.test(c.id)&&c.date<d).sort((a,b)=>a.date<b.date?1:-1)[0];
- return{cs:r2(I.reduce((s,i)=>s+cashOf(i),0)),us:r2(I.reduce((s,i)=>s+upiOf(i),0)),cp:r2(S.pur.filter(p=>p.date===d&&srcOf(p)==='cash').reduce((s,p)=>s+purAmt(p),0)),ce:r2(S.exp.filter(e=>e.date===d&&srcOf(e)==='cash').reduce((s,e)=>s+e.amt,0)),sv,open:sv?sv.open:(pv?pv.counted:0),pv}}
+ return{cs:r2(I.reduce((s,i)=>s+cashOf(i),0)),us:r2(I.reduce((s,i)=>s+upiOf(i),0)),cp:r2(S.pur.filter(p=>p.date===d).reduce((s,p)=>s+cashOut(p),0)),ce:r2(S.exp.filter(e=>e.date===d).reduce((s,e)=>s+cashOut(e),0)),sv,open:sv?sv.open:(pv?pv.counted:0),pv}}
 function ccCalc(el){const g=id=>+($(id)||{}).value||0;
  if(el&&el.dataset.dn!==undefined){let t=g('ccc');DEN.forEach(n=>{t+=n*g('cd'+n);const a=$('ca'+n);if(a)a.textContent=fmt(n*g('cd'+n))});$('cct').value=t||''}
  const ex=r2(g('cco')+CCV.cs-CCV.cp-CCV.ce);$('cce').textContent=fmt(ex);
@@ -581,12 +581,48 @@ function cashc(){const d=CCD||day(0),D=ccData(d),sv=D.sv||{},dn=sv.den||{};CCV={
 <button class="p" onclick="ccSave()" style="margin-top:12px;width:100%">\ud83d\udd12 Save closing</button></div>
 <div class="card tw" style="margin-top:12px"><div class="k">Past closings</div>${hist.length?`<table><tr><th>Date</th><th class="r">Opening</th><th class="r">Expected</th><th class="r">Counted</th><th class="r">Difference</th></tr>${hist.map(c=>`<tr><td>${c.date}</td><td class="r">${fmt(c.open)}</td><td class="r">${fmt(c.expected)}</td><td class="r">${fmt(c.counted)}</td><td class="r" style="color:${Math.abs(c.diff)<.005?'var(--ok)':c.diff>0?'var(--wa)':'var(--er)'}">${Math.abs(c.diff)<.005?'Matched':(c.diff>0?'Excess ':'Short ')+fmt(Math.abs(c.diff))}</td></tr>`).join('')}</table>`:'<p class="mu">No closings saved yet.</p>'}</div>`}
 setTimeout(()=>{},0);
+const cashOut=x=>x.cashPaid!==undefined?x.cashPaid:(srcOf(x)==='cash'?purAmt(x):0);
+function payTxt(x){if(x.cashPaid===undefined)return SRCL[srcOf(x)];const t=purAmt(x),c=x.cashPaid||0,u=x.upiPaid||0,o=r2(t-c-u),a=[];if(c>0)a.push('Cash '+fmt(c));if(u>0)a.push('UPI '+fmt(u));if(o>0.005)a.push('Other '+fmt(o));return a.join(' + ')||'\u2014'}
+function payBox(k,x){let c='',u='',t='';if(x){if(x.cashPaid!==undefined){c=x.cashPaid||'';u=x.upiPaid||'';t=1}else{t=1;if(srcOf(x)==='cash')c=purAmt(x);else if(srcOf(x)==='upi')u=purAmt(x)}}
+ return '<label>Paid from (enter how much came from each)</label><div class="row"><div><label>Counter cash \u20b9</label><input id="'+k+'cs" type="number" min="0" step="any"'+(t?' data-t="1"':'')+' value="'+c+'" oninput="payTouch(\''+k+'\')"></div><div><label>UPI \u20b9</label><input id="'+k+'up" type="number" min="0" step="any" value="'+u+'" oninput="payTouch(\''+k+'\')"></div></div><div id="'+k+'rm" class="mu" style="margin-top:6px"></div>'}
+function payTot(k){return k==='p'?PR.reduce((s,r)=>s+(+r.amt||0),0):(+($('a')||{}).value||0)}
+function payShow(k,auto){const cs=$(k+'cs'),up=$(k+'up');if(!cs)return;const t=payTot(k);if(auto&&cs.dataset.t!=='1'){cs.value=t||'';up.value=''}
+ const rm=r2(t-(+cs.value||0)-(+up.value||0));$(k+'rm').innerHTML=rm<-0.005?'<span style="color:var(--er)">Cash + UPI is more than the total</span>':'Remaining '+fmt(Math.max(rm,0))+' paid from other (bank, card or your own pocket)'}
+function payTouch(k){$(k+'cs').dataset.t='1';payShow(k)}
+function payRead(k,t){const c=+$(k+'cs').value||0,u=+$(k+'up').value||0;if(c<0||u<0||c+u>t+0.005){alert('Counter cash + UPI cannot be more than the total '+fmt(t)+'.');return null}return{cashPaid:r2(c),upiPaid:r2(u)}}
+/* ---- Ask AI ---- */
+const AIK='oyra-ai-key',AIMODEL='claude-sonnet-5-5',AIQ=[['Average monthly sales','avg'],['This month vs last month','mom'],['Best selling items','top'],['Profit and margin','pm']];let AIM=[],AIB=false;
+const aiKey=()=>{try{return localStorage.getItem(AIK)||''}catch(e){return''}};
+function aiMonths(){const m={},g=k=>m[k]||(m[k]={s:0,p:0,n:0,e:0,u:0});S.inv.forEach(i=>{const o=g(i.date.slice(0,7));o.s+=tot(i);o.p+=sub(i)-i.lines.reduce((a,l)=>a+l.qty*(l.cost||0),0);o.n++});S.exp.forEach(e=>{g(e.date.slice(0,7)).e+=e.amt});S.pur.forEach(p=>{g(p.date.slice(0,7)).u+=purAmt(p)});return Object.keys(m).sort().map(k=>({m:k,s:r2(m[k].s),p:r2(m[k].p),n:m[k].n,e:r2(m[k].e),u:r2(m[k].u)}))}
+function aiItems(){const it={};S.inv.forEach(i=>i.lines.forEach(l=>{const o=it[l.name]||(it[l.name]={q:0,s:0,p:0});o.q+=l.qty;o.s+=l.qty*l.price;o.p+=l.qty*(l.price-(l.cost||0))}));return Object.entries(it).sort((a,b)=>b[1].s-a[1].s).map(([n,o])=>({item:n,qty:o.q,sales:r2(o.s),profit:r2(o.p)}))}
+function aiCtx(){const cat={},days={};S.inv.forEach(i=>i.lines.forEach(l=>{const o=cat[l.cat]||(cat[l.cat]={sales:0,profit:0});o.sales=r2(o.sales+l.qty*l.price);o.profit=r2(o.profit+l.qty*(l.price-(l.cost||0)))}));for(let n=29;n>=0;n--)days[day(n)]=0;S.inv.forEach(i=>{if(i.date in days)days[i.date]=r2(days[i.date]+tot(i))});
+ return JSON.stringify({today:day(0),monthly:aiMonths(),topItems:aiItems().slice(0,20),categories:cat,last30DaysSales:days,totals:{invoices:S.inv.length,unpaidDue:r2(S.inv.reduce((a,i)=>a+bal(i),0)),cashReceived:r2(S.inv.reduce((a,i)=>a+cashOf(i),0)),upiReceived:r2(S.inv.reduce((a,i)=>a+upiOf(i),0)),stockValueAtCost:r2(S.items.reduce((a,x)=>a+x.stock*x.cost,0)),items:S.items.length,customers:S.cust.length},lowStock:S.items.filter(x=>x.stock<=LOWQ).slice(0,20).map(x=>x.name+' ('+x.stock+')')})}
+function aiLocal(k){const M=aiMonths().filter(x=>x.n>0);if(!M.length)return'No sales yet. Make some invoices first.';const T=M.reduce((a,x)=>a+x.s,0),P=M.reduce((a,x)=>a+x.p,0),n=M.length;
+ if(k==='avg'){const b=M.slice().sort((x,y)=>y.s-x.s)[0];return'**Average monthly sales: '+fmt(T/n)+'** over '+n+' month'+(n>1?'s':'')+' ('+M[0].m+' to '+M[n-1].m+').\nAverage monthly profit: '+fmt(P/n)+'.\nBest month: '+b.m+' with '+fmt(b.s)+'.'}
+ if(k==='mom'){const ck=day(0).slice(0,7),cu=M.find(x=>x.m===ck),pv=M.filter(x=>x.m<ck).pop();if(!cu)return'No sales yet this month.';if(!pv)return'This month so far: '+fmt(cu.s)+' from '+cu.n+' invoices. There is no earlier month to compare with.';const d=cu.s-pv.s;return'**This month ('+cu.m+'): '+fmt(cu.s)+'**\nLast recorded month ('+pv.m+'): '+fmt(pv.s)+'\n'+(d>=0?'Up ':'Down ')+fmt(Math.abs(d))+(pv.s>0?' ('+Math.abs(d/pv.s*100).toFixed(1)+'%)':'')+'. The month is not finished yet, so the comparison is partial.'}
+ if(k==='top'){return'**Top 5 items by sales**\n'+aiItems().slice(0,5).map((x,i)=>(i+1)+'. '+x.item+' - '+x.qty+' pcs - '+fmt(x.sales)+' (profit '+fmt(x.profit)+')').join('\n')}
+ if(k==='pm'){const ck=day(0).slice(0,7),cu=M.find(x=>x.m===ck);return'**Overall:** profit '+fmt(P)+' on sales '+fmt(T)+' = margin '+(T>0?(P/T*100).toFixed(1):0)+'%.'+(cu?'\n**This month:** profit '+fmt(cu.p)+' on sales '+fmt(cu.s)+' = margin '+(cu.s>0?(cu.p/cu.s*100).toFixed(1):0)+'%.':'')+'\nThis is before expenses.'}return''}
+const aiFmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+function aiMsgs(){return AIM.length?AIM.map(m=>'<div style="margin:8px 0;'+(m.r==='u'?'text-align:right':'')+'"><div style="display:inline-block;max-width:92%;text-align:left;padding:8px 12px;border-radius:12px;border:1px solid var(--bd);'+(m.r==='u'?'background:rgba(232,197,90,.15)':'')+'">'+aiFmt(m.t)+'</div></div>').join(''):'<p class="mu">Tap a quick button, or type any question about your sales, profit, stock or how to grow.</p>'}
+function aiShow(){const e=$('aim');if(e){e.innerHTML=aiMsgs();e.scrollTop=e.scrollHeight}}
+function aiQ(k){const q=AIQ.find(x=>x[1]===k);AIM.push({r:'u',t:q[0]},{r:'a',t:aiLocal(k)});aiShow()}
+function aiSend(){const i=$('aiq'),q=i.value.trim();if(!q||AIB)return;i.value='';AIM.push({r:'u',t:q});
+ if(!aiKey()){AIM.push({r:'a',t:'To ask free questions, add your Anthropic API key in the box below. The quick buttons above work without a key.'});aiShow();return}
+ AIB=true;AIM.push({r:'a',t:'Thinking...'});aiShow();
+ const h=AIM.filter(m=>m.t!=='Thinking...').slice(-10).map(m=>({role:m.r==='u'?'user':'assistant',content:m.t}));while(h.length&&h[0].role!=='user')h.shift();
+ const sys='You are the business assistant inside OYRA, a small shop in India selling perfumes, accessories, air fresheners and toys. Use ONLY the shop data below for numbers. Currency is rupees. No GST is charged. Answer briefly in simple words. Reply only in English or Manglish (Malayalam written in English letters). If the owner writes in Manglish or Malayalam, reply in Manglish; otherwise reply in English. Never use Malayalam, Hindi or any non-English script. Give practical, specific advice to grow the business using the numbers. If the data is not enough, say so and never invent numbers.\n\nSHOP DATA (JSON):\n'+aiCtx();
+ fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':aiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:AIMODEL,max_tokens:1000,system:sys,messages:h})})
+ .then(r=>r.json()).then(d=>{AIM.pop();AIM.push({r:'a',t:d.error?'Error: '+d.error.message:(d.content||[]).map(c=>c.text||'').join('')||'No answer.'})}).catch(()=>{AIM.pop();AIM.push({r:'a',t:'Could not reach the AI. Check your internet and API key.'})}).finally(()=>{AIB=false;aiShow()})}
+function aiSaveKey(){const v=$('aik').value.trim();if(!v)return;try{localStorage.setItem(AIK,v)}catch(e){}$('aik').value='';alert('Key saved on this device.');render()}
+function aiDelKey(){try{localStorage.removeItem(AIK)}catch(e){}render()}
+function ai(){return head('Ask AI','')+`<div class="card" style="max-width:760px"><div class="k">Ask about your business</div><div class="chips" style="margin-top:8px">${AIQ.map(q=>`<button class="s" onclick="aiQ('${q[1]}')">${q[0]}</button>`).join('')}</div><div id="aim" style="min-height:160px;max-height:50vh;overflow:auto;margin:10px 0">${aiMsgs()}</div><div style="display:flex;gap:8px"><input id="aiq" placeholder="Ask anything, e.g. how can I grow sales next month?" onkeydown="if(event.key==='Enter')aiSend()"><button class="p" onclick="aiSend()" style="width:auto">Send</button></div></div>
+<div class="card" style="max-width:760px;margin-top:12px"><div class="k">AI key ${aiKey()?'(saved on this device)':'(needed for typed questions)'}</div><p class="mu" style="margin:6px 0">Typed questions send a summary of your sales numbers to Anthropic to get the answer. The key stays only in this browser. Get a key at console.anthropic.com. Use a key with a spending limit.</p><input id="aik" type="password" placeholder="${aiKey()?'Key saved. Paste a new one to replace it':'Paste your API key (sk-ant-...)'}" autocomplete="off"><div style="display:flex;gap:8px;margin-top:8px"><button class="p" onclick="aiSaveKey()">Save key</button>${aiKey()?'<button onclick="aiDelKey()">Remove key</button>':''}</div></div>`}
 function exp(){
  const X=xFlt('exp',S.exp,e=>e.amt);
- return head('Expenses',`<button class="p" onclick="addExp()">+ Add Expense</button>`)+X.html+`<div class="card tw"><table><tr><th>Date</th><th>Details</th><th>Paid from</th><th class="r">Amount</th><th></th></tr>${X.F.slice().reverse().map(e=>`<tr><td>${e.date}</td><td>${esc(e.title)}</td><td>${SRCL[srcOf(e)]}</td><td class="r">${fmt(e.amt)}</td><td class="r"><button class="s ic" title="Edit" onclick="editExp('${e.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delExp('${e.id}')">${TRASH}</button></td></tr>`).join('')}</table></div>`;
+ return head('Expenses',`<button class="p" onclick="addExp()">+ Add Expense</button>`)+X.html+`<div class="card tw"><table><tr><th>Date</th><th>Details</th><th>Paid from</th><th class="r">Amount</th><th></th></tr>${X.F.slice().reverse().map(e=>`<tr><td>${e.date}</td><td>${esc(e.title)}</td><td>${payTxt(e)}</td><td class="r">${fmt(e.amt)}</td><td class="r"><button class="s ic" title="Edit" onclick="editExp('${e.id}')">${PEN}</button> <button class="s ic" title="Delete" onclick="delExp('${e.id}')">${TRASH}</button></td></tr>`).join('')}</table></div>`;
 }
 function addExp(){
- modal('Add expense',`<label>Details</label><input id="t" placeholder="Rent, salary, packaging…"><label>Amount ₹</label><input id="a" type="number" min="0" step="any"><label>Date</label><input id="d" type="date" value="${day(0)}">${srcSel('esrc')}`,()=>{if(!$('t').value.trim()||!(+$('a').value>0))return false;S.exp.push({id:uid(),date:$('d').value||day(0),title:$('t').value.trim(),amt:+$('a').value,src:$('esrc').value});save();render()});
+ modal('Add expense',`<label>Details</label><input id="t" placeholder="Rent, salary, packaging…"><label>Amount ₹</label><input id="a" type="number" min="0" step="any" oninput="payShow('e',1)"><label>Date</label><input id="d" type="date" value="${day(0)}">${payBox('e')}`,()=>{if(!$('t').value.trim()||!(+$('a').value>0))return false;const pr=payRead('e',+$('a').value);if(!pr)return false;S.exp.push({id:uid(),date:$('d').value||day(0),title:$('t').value.trim(),amt:+$('a').value,...pr});save();render()});payShow('e',1);
 }
 function rep(){
  const rev=S.inv.reduce((a,i)=>a+sub(i),0),gst=S.inv.reduce((a,i)=>a+tot(i)-sub(i),0),cogs=S.inv.reduce((a,i)=>a+i.lines.reduce((b,l)=>b+l.qty*l.cost,0),0),ex=S.exp.reduce((a,e)=>a+e.amt,0),gp=rev-cogs,np=gp-ex;
